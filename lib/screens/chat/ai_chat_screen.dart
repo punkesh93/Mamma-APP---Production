@@ -8,13 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/services/openrouter_service.dart';
 import '../../providers/auth_provider.dart';
+import '../../core/services/firestore_service.dart';
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
 const _purple = Color(0xFF6B4B9A);
 const _rose = Color(0xFFE8748A);
 const _ink = Color(0xFF1A1A3E);
 const _mauve = Color(0xFF5C5470);
-const _lavender = Color(0xFF9B86BD);
 const _cream = Color(0xFFFFF8F5);
 
 class AiChatScreen extends StatefulWidget {
@@ -119,6 +119,22 @@ class _AiChatScreenState extends State<AiChatScreen>
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
 
+    final user = context.read<AuthProvider>().userData;
+    if (user == null) return;
+    final isPremium = user.isPremium ?? false;
+    final int usageCount = user.aiUsageCount ?? 0;
+
+    // ── Task 1: Usage Limiter ──
+    if (!isPremium && usageCount >= 5) {
+      if (mounted) {
+        context.push('/paywall');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Free trial limit reached. Upgrade to continue chatting! 🌸')),
+        );
+      }
+      return;
+    }
+
     if (mounted) {
       setState(() {
         _messages.add({'role': 'user', 'content': trimmed});
@@ -131,6 +147,12 @@ class _AiChatScreenState extends State<AiChatScreen>
 
     try {
       final response = await _aiService.chat(conversationHistory: _messages);
+      
+      // Increment usage count for free users
+      if (!isPremium) {
+        await FirestoreService().incrementAiUsage(user.uid);
+      }
+
       if (mounted) {
         setState(() {
           _messages.add({'role': 'assistant', 'content': response});
@@ -196,9 +218,7 @@ class _AiChatScreenState extends State<AiChatScreen>
             ),
         ],
       ),
-      body: !isPremium 
-          ? _buildLockedState()
-          : _isLoadingHistory 
+      body: _isLoadingHistory 
               ? const Center(child: CircularProgressIndicator(color: _rose))
               : Column(
                   children: [
@@ -222,48 +242,6 @@ class _AiChatScreenState extends State<AiChatScreen>
                     _buildInputBar(),
                   ],
                 ),
-    );
-  }
-
-  Widget _buildLockedState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: _lavender.withValues(alpha: 0.1), 
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: _lavender.withValues(alpha: 0.2), blurRadius: 20)],
-              ),
-              child: const Icon(Icons.lock, size: 64, color: _lavender),
-            ),
-            const SizedBox(height: 24),
-            Text('Premium AI Companion', style: GoogleFonts.dmSerifDisplay(fontSize: 24, color: _ink)),
-            const SizedBox(height: 12),
-            Text(
-              'Unlock 24/7 access to your personalized AI maternity assistant. Get instant, expert advice on nutrition, symptoms, and more.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(color: _mauve, height: 1.5),
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton(
-              onPressed: () => context.push('/paywall'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _rose,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                elevation: 4,
-              ),
-              child: Text('Upgrade to MammaBuddy Plus', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

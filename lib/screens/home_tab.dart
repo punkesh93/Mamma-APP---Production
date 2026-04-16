@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:lottie/lottie.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:mammabuddy/providers/auth_provider.dart';
 import 'package:mammabuddy/core/services/openrouter_service.dart';
 import 'package:mammabuddy/core/services/firestore_service.dart';
@@ -41,9 +42,22 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _requestNotificationPermission();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadPersonalizedTips();
     });
+  }
+
+  Future<void> _requestNotificationPermission() async {
+    try {
+      await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    } catch (e) {
+      debugPrint("Error requesting notification permissions: $e");
+    }
   }
 
 
@@ -57,9 +71,28 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
     setState(() => _isLoggingMeal = true);
 
     try {
+      // ── Task 1: Usage Limiter ──
+      final bool isPremium = user.isPremium ?? false;
+      final int usageCount = user.aiUsageCount ?? 0;
+
+      if (!isPremium && usageCount >= 5) {
+        if (mounted) {
+          context.push('/paywall');
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Free trial limit reached. Upgrade to continue using AI features! 🌸')),
+          );
+        }
+        return;
+      }
+
       // ── Task 2: Connect AI Brain ──
       final macros = await _aiService.extractMacrosFromMeal(mealText);
       if (!context.mounted) return;
+
+      // Increment usage count for free users
+      if (!isPremium) {
+        await FirestoreService().incrementAiUsage(user.uid);
+      }
 
       // ── Task 3: Save to Firestore ──
       await FirebaseFirestore.instance
@@ -393,15 +426,39 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
           // ── Log Meal Floating Button ───────────────────────────────────
           Positioned(
             bottom: 100,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: AppPrimaryButton(
-                text: 'Log Meal',
-                icon: CupertinoIcons.plus,
-                isFloating: true,
-                onPressed: _showLogMealBottomSheet,
-              ),
+            left: 20,
+            right: 20,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: AppPrimaryButton(
+                    text: 'Log Meal',
+                    icon: CupertinoIcons.plus,
+                    isFloating: true,
+                    onPressed: _showLogMealBottomSheet,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  decoration: BoxDecoration(
+                    color: _lavender,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _lavender.withValues(alpha: 0.3),
+                        blurRadius: 12,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: IconButton(
+                    icon: const Icon(CupertinoIcons.chat_bubble_2_fill, color: Colors.white),
+                    onPressed: () => context.push('/chat'),
+                    padding: const EdgeInsets.all(16),
+                  ),
+                ),
+              ],
             ),
           ),
 

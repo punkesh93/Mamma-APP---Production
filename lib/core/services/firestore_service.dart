@@ -20,6 +20,12 @@ class FirestoreService {
     await _db.collection('users').doc(uid).update(data);
   }
 
+  Future<void> incrementAiUsage(String userId) async {
+    await _db.collection('users').doc(userId).update({
+      'aiUsageCount': FieldValue.increment(1),
+    });
+  }
+
   Future<UserModel?> getUser(String uid) async {
     final docSnap = await _db.collection('users').doc(uid).get();
     if (docSnap.exists && docSnap.data() != null) {

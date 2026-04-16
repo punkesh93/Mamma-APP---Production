@@ -121,6 +121,7 @@ class UserModel {
   final bool? autoRenew;
   final List<String>? achievedBadges;
   final String? lastCheckInDate;
+  final int? aiUsageCount;
 
   UserModel({
     required this.uid,
@@ -169,6 +170,7 @@ class UserModel {
     this.autoRenew,
     this.achievedBadges,
     this.lastCheckInDate,
+    this.aiUsageCount,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -219,6 +221,7 @@ class UserModel {
       autoRenew: json['autoRenew'],
       achievedBadges: json['achievedBadges'] != null ? List<String>.from(json['achievedBadges']) : null,
       lastCheckInDate: json['lastCheckInDate'],
+      aiUsageCount: json['aiUsageCount'] ?? 0,
     );
   }
 
@@ -270,6 +273,7 @@ class UserModel {
       'autoRenew': autoRenew,
       'achievedBadges': achievedBadges,
       'lastCheckInDate': lastCheckInDate,
+      'aiUsageCount': aiUsageCount ?? 0,
     };
   }
 
@@ -293,6 +297,7 @@ class UserModel {
     bool? autoRenew,
     List<String>? achievedBadges,
     String? lastCheckInDate,
+    int? aiUsageCount,
   }) {
     return UserModel(
       uid: uid,
@@ -341,6 +346,7 @@ class UserModel {
       autoRenew: autoRenew ?? this.autoRenew,
       achievedBadges: achievedBadges ?? this.achievedBadges,
       lastCheckInDate: lastCheckInDate ?? this.lastCheckInDate,
+      aiUsageCount: aiUsageCount ?? this.aiUsageCount,
     );
   }
 }
