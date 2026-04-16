@@ -3,8 +3,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../providers/auth_provider.dart';
-import '../../core/services/firestore_service.dart';
+import 'package:mammabuddy/providers/auth_provider.dart';
+import 'package:mammabuddy/core/services/firestore_service.dart';
 
 class PartnerLinkingScreen extends StatefulWidget {
   const PartnerLinkingScreen({super.key});
@@ -33,6 +33,7 @@ class _PartnerLinkingScreenState extends State<PartnerLinkingScreen> {
     try {
       final targetId = _codeController.text.trim();
       final targetUser = await _firestoreService.getUser(targetId);
+      if (!context.mounted) return;
 
       if (targetUser == null) {
         throw Exception('User code not found. Please verify the code.');
@@ -43,7 +44,9 @@ class _PartnerLinkingScreenState extends State<PartnerLinkingScreen> {
       }
 
       await _firestoreService.linkPartnerAccount(user.uid, targetUser.email ?? '', targetId);
+      if (!context.mounted) return;
       await auth.reloadUser();
+      if (!context.mounted) return;
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -90,7 +93,7 @@ class _PartnerLinkingScreenState extends State<PartnerLinkingScreen> {
               Container(
                 width: 80,
                 height: 80,
-                decoration: BoxDecoration(color: _rose.withOpacity(0.1), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: _rose.withValues(alpha: 0.1), shape: BoxShape.circle),
                 child: const Icon(CupertinoIcons.heart_fill, color: _rose, size: 40),
               ),
               const SizedBox(height: 24),
@@ -140,7 +143,7 @@ class _PartnerLinkingScreenState extends State<PartnerLinkingScreen> {
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _rose.withOpacity(0.2)),
+                    border: Border.all(color: _rose.withValues(alpha: 0.2)),
                   ),
                   child: Column(
                     children: [
@@ -174,7 +177,7 @@ class _PartnerLinkingScreenState extends State<PartnerLinkingScreen> {
               if (user.partnerId != null)
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: Colors.green.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
                       const Icon(Icons.check_circle, color: Colors.green, size: 20),

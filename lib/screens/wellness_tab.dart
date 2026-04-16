@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../providers/auth_provider.dart';
-import '../core/services/openrouter_service.dart';
+import 'package:mammabuddy/providers/auth_provider.dart';
+import 'package:mammabuddy/core/services/openrouter_service.dart';
 
 // Ho'oponopono affirmations
 const _hooponoponoAffirmations = [
@@ -136,20 +136,19 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
     final spotifyUrl = Uri.parse('https://open.spotify.com/playlist/37i9dQZF1DWTC99MCpbjP8');
     try {
       if (await canLaunchUrl(spotifyUrl)) {
+        if (!mounted) return;
         await launchUrl(spotifyUrl, mode: LaunchMode.externalApplication);
       } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not open Spotify. Please install Spotify app.')),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open Spotify.')),
+          const SnackBar(content: Text('Could not open Spotify. Please install Spotify app.')),
         );
       }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open Spotify.')),
+      );
     }
   }
 
@@ -173,7 +172,7 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
                 height: 300,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _rose.withOpacity(0.05),
+                  color: _rose.withValues(alpha: 0.05),
                 ),
               ),
             ),
@@ -247,7 +246,7 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _rose.withOpacity(0.1),
+        color: _rose.withValues(alpha: 0.1),
         shape: BoxShape.circle,
       ),
       child: Icon(Icons.self_improvement, color: _rose, size: 28),
@@ -265,7 +264,7 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
             fontSize: 14,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.5,
-            color: isDark ? Colors.white70 : _ink.withOpacity(0.6),
+            color: isDark ? Colors.white70 : _ink.withValues(alpha: 0.6),
           ),
         ),
       ],
@@ -276,11 +275,11 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: _lavender.withOpacity(0.2)),
+        border: Border.all(color: _lavender.withValues(alpha: 0.2)),
         boxShadow: isDark ? [] : [
-          BoxShadow(color: _lavender.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 10)),
+          BoxShadow(color: _lavender.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, 10)),
         ],
       ),
       child: Column(
@@ -291,7 +290,7 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _lavender.withOpacity(0.1),
+                  color: _lavender.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text('DAILY HIGHLIGHT', style: GoogleFonts.plusJakartaSans(fontSize: 9, fontWeight: FontWeight.w900, color: _lavender)),
@@ -302,7 +301,7 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
               else
                 IconButton(
                   onPressed: _loadDailyTip,
-                  icon: Icon(Icons.refresh, size: 16, color: _lavender.withOpacity(0.5)),
+                  icon: Icon(Icons.refresh, size: 16, color: _lavender.withValues(alpha: 0.5)),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                 ),
@@ -367,11 +366,11 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: _sky.withOpacity(0.1)),
+        border: Border.all(color: _sky.withValues(alpha: 0.1)),
         boxShadow: isDark ? [] : [
-          BoxShadow(color: _sky.withOpacity(0.03), blurRadius: 30, offset: const Offset(0, 15)),
+          BoxShadow(color: _sky.withValues(alpha: 0.03), blurRadius: 30, offset: const Offset(0, 15)),
         ],
       ),
       child: Column(
@@ -401,7 +400,7 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               elevation: 4,
-              shadowColor: _sky.withOpacity(0.4),
+              shadowColor: _sky.withValues(alpha: 0.4),
             ),
             child: Text(
               _isBreathing ? 'Stop Session' : 'Start 1m Breathing',
@@ -428,8 +427,8 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                    colors: [
-                    _sky.withOpacity(0.3 * _breathingAnimation.value),
-                    _sky.withOpacity(0.0),
+                    _sky.withValues(alpha: 0.3 * _breathingAnimation.value),
+                    _sky.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -440,8 +439,8 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
               height: 90 * _breathingAnimation.value,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _sky.withOpacity(0.4),
-                border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
+                color: _sky.withValues(alpha: 0.4),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.2), width: 2),
               ),
               child: Center(
                 child: Text(
@@ -482,9 +481,9 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
     return Container(
       height: 120,
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.03)),
+        border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.03)),
       ),
       child: Row(
         children: [

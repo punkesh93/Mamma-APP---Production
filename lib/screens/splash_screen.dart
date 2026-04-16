@@ -51,13 +51,13 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             colors: isDark
                 ? [
                     const Color(0xFF121212),
-                    const Color(0xFF1A1A3E).withOpacity(0.4),
-                    const Color(0xFF2E8B72).withOpacity(0.1),
+                    const Color(0xFF1A1A3E).withValues(alpha: 0.4),
+                    const Color(0xFF2E8B72).withValues(alpha: 0.1),
                   ]
                 : [
                     const Color(0xFFFAF5F0),
-                    const Color(0xFFFFE4E6).withOpacity(0.3),
-                    const Color(0xFFE8EAF6).withOpacity(0.3),
+                    const Color(0xFFFFE4E6).withValues(alpha: 0.3),
+                    const Color(0xFFE8EAF6).withValues(alpha: 0.3),
                   ],
           ),
         ),
@@ -86,7 +86,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFE8748A).withOpacity(0.4),
+                              color: const Color(0xFFE8748A).withValues(alpha: 0.4),
                               blurRadius: 30,
                               offset: const Offset(0, 15),
                             ),
@@ -148,7 +148,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFFE8748A).withOpacity(0.4),
+                                  color: const Color(0xFFE8748A).withValues(alpha: 0.4),
                                   blurRadius: 15,
                                   offset: const Offset(0, 8),
                                 ),

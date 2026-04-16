@@ -235,9 +235,9 @@ class _AiChatScreenState extends State<AiChatScreen>
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: _lavender.withOpacity(0.1), 
+                color: _lavender.withValues(alpha: 0.1), 
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: _lavender.withOpacity(0.2), blurRadius: 20)],
+                boxShadow: [BoxShadow(color: _lavender.withValues(alpha: 0.2), blurRadius: 20)],
               ),
               child: const Icon(Icons.lock, size: 64, color: _lavender),
             ),
@@ -302,7 +302,7 @@ class _AiChatScreenState extends State<AiChatScreen>
         children: _quickPrompts.map((p) => ActionChip(
           label: Text(p, style: GoogleFonts.plusJakartaSans(fontSize: 12, color: _mauve)),
           backgroundColor: _cream,
-          side: BorderSide(color: _rose.withOpacity(0.2)),
+          side: BorderSide(color: _rose.withValues(alpha: 0.2)),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           onPressed: () => _sendMessage(p),
         )).toList(),
@@ -325,7 +325,7 @@ class _AiChatScreenState extends State<AiChatScreen>
                 bottomRight: Radius.circular(16),
                 bottomLeft: Radius.circular(4),
               ),
-              border: Border.all(color: _rose.withOpacity(0.1)),
+              border: Border.all(color: _rose.withValues(alpha: 0.1)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -338,7 +338,7 @@ class _AiChatScreenState extends State<AiChatScreen>
                       margin: const EdgeInsets.symmetric(horizontal: 2),
                       width: 6,
                       height: 6,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(0.3 + val * 0.7)),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withValues(alpha: 0.3 + val * 0.7)),
                     );
                   },
                 );
@@ -355,7 +355,7 @@ class _AiChatScreenState extends State<AiChatScreen>
       padding: EdgeInsets.fromLTRB(12, 12, 12, MediaQuery.of(context).viewInsets.bottom > 0 ? 12 : 32),
       decoration: BoxDecoration(
         color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -4))],
       ),
       child: Row(
         children: [
@@ -370,7 +370,7 @@ class _AiChatScreenState extends State<AiChatScreen>
                 fillColor: _cream,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                hintStyle: GoogleFonts.plusJakartaSans(color: _mauve.withOpacity(0.5)),
+                hintStyle: GoogleFonts.plusJakartaSans(color: _mauve.withValues(alpha: 0.5)),
               ),
               onSubmitted: _sendMessage,
             ),
@@ -424,8 +424,8 @@ class _MessageBubble extends StatelessWidget {
                   bottomLeft: Radius.circular(isUser ? 20 : 4),
                   bottomRight: Radius.circular(isUser ? 4 : 20),
                 ),
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 5, offset: const Offset(0, 2))],
-                border: isUser ? null : Border.all(color: _rose.withOpacity(0.1)),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 5, offset: const Offset(0, 2))],
+                border: isUser ? null : Border.all(color: _rose.withValues(alpha: 0.1)),
               ),
               child: MarkdownBody(
                 data: content,

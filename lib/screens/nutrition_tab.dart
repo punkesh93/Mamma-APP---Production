@@ -3,10 +3,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import '../providers/auth_provider.dart';
-import '../core/services/openrouter_service.dart';
-import '../models/user_model.dart';
-import '../core/services/firestore_service.dart';
+import 'package:mammabuddy/providers/auth_provider.dart';
+import 'package:mammabuddy/core/services/openrouter_service.dart';
+import 'package:mammabuddy/models/user_model.dart';
+import 'package:mammabuddy/core/services/firestore_service.dart';
 import 'package:go_router/go_router.dart';
 import 'dart:convert';
 
@@ -114,6 +114,7 @@ class _NutritionTabState extends State<NutritionTab> {
 
     try {
       final meals = await _firestoreService.getTodayMeals(user.uid);
+      if (!context.mounted) return;
       setState(() {
         _todayMeals = (meals as List).map((m) => LoggedMeal.fromJson(m as Map<String, dynamic>)).toList();
       });
@@ -160,6 +161,7 @@ class _NutritionTabState extends State<NutritionTab> {
         final nutritionJson = await _aiService.analyzeMealNutrition(
           mealDescription: _mealController.text,
         );
+        if (!context.mounted) return;
 
         // Parse the JSON response
         try {
@@ -234,6 +236,7 @@ class _NutritionTabState extends State<NutritionTab> {
         {'role': 'system', 'content': prompt},
         {'role': 'user', 'content': 'Please generate my daily meal plan.'},
       ]);
+      if (!context.mounted) return;
 
       setState(() => _aiMealPlan = response);
     } catch (e) {
@@ -265,12 +268,12 @@ class _NutritionTabState extends State<NutritionTab> {
           Positioned(
             top: -100,
             left: -50,
-            child: _buildBgBlob(const Color(0xFF2A7A90).withOpacity(isDark ? 0.08 : 0.05)),
+            child: _buildBgBlob(const Color(0xFF2A7A90).withValues(alpha: isDark ? 0.08 : 0.05)),
           ),
           Positioned(
             bottom: 100,
             right: -50,
-            child: _buildBgBlob(const Color(0xFF2E8B72).withOpacity(isDark ? 0.08 : 0.05)),
+            child: _buildBgBlob(const Color(0xFF2E8B72).withValues(alpha: isDark ? 0.08 : 0.05)),
           ),
 
           SingleChildScrollView(
@@ -360,12 +363,12 @@ class _NutritionTabState extends State<NutritionTab> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            _sky.withOpacity(isDark ? 0.2 : 0.1), 
-            _sage.withOpacity(isDark ? 0.2 : 0.1)
+            _sky.withValues(alpha: isDark ? 0.2 : 0.1), 
+            _sage.withValues(alpha: isDark ? 0.2 : 0.1)
           ],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _sky.withOpacity(isDark ? 0.3 : 0.2)),
+        border: Border.all(color: _sky.withValues(alpha: isDark ? 0.3 : 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,7 +391,7 @@ class _NutritionTabState extends State<NutritionTab> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _sage.withOpacity(0.1),
+                color: _sage.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -414,7 +417,7 @@ class _NutritionTabState extends State<NutritionTab> {
                   color: isDark ? Colors.white38 : Colors.grey,
                 ),
                 filled: true,
-                fillColor: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+                fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: isDark ? BorderSide(color: Colors.white10) : BorderSide.none,
@@ -444,7 +447,7 @@ class _NutritionTabState extends State<NutritionTab> {
                     decoration: BoxDecoration(
                       color: _isListening 
                           ? _rose 
-                          : (isDark ? Colors.white10 : _sky.withOpacity(0.1)),
+                          : (isDark ? Colors.white10 : _sky.withValues(alpha: 0.1)),
                       shape: BoxShape.circle,
                     ),
                     child: Stack(
@@ -508,10 +511,10 @@ class _NutritionTabState extends State<NutritionTab> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+          color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: isDark ? Border.all(color: Colors.white10) : null,
-          boxShadow: isDark ? [] : [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 8)],
+          boxShadow: isDark ? [] : [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8)],
         ),
         child: Row(
           children: [
@@ -519,7 +522,7 @@ class _NutritionTabState extends State<NutritionTab> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: _lavender.withOpacity(0.1),
+                color: _lavender.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(CupertinoIcons.checkmark_seal_fill, color: _lavender, size: 20),
@@ -577,12 +580,12 @@ class _NutritionTabState extends State<NutritionTab> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            _sage.withOpacity(isDark ? 0.2 : 0.1), 
-            _sky.withOpacity(isDark ? 0.2 : 0.1)
+            _sage.withValues(alpha: isDark ? 0.2 : 0.1), 
+            _sky.withValues(alpha: isDark ? 0.2 : 0.1)
           ],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _sage.withOpacity(isDark ? 0.3 : 0.2)),
+        border: Border.all(color: _sage.withValues(alpha: isDark ? 0.3 : 0.2)),
       ),
       child: Column(
         children: [
@@ -662,10 +665,10 @@ class _NutritionTabState extends State<NutritionTab> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: isDark ? Border.all(color: Colors.white10) : null,
-        boxShadow: isDark ? [] : [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10)],
+        boxShadow: isDark ? [] : [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -706,9 +709,9 @@ class _NutritionTabState extends State<NutritionTab> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _lavender.withOpacity(isDark ? 0.3 : 0.1)),
+        border: Border.all(color: _lavender.withValues(alpha: isDark ? 0.3 : 0.1)),
       ),
       child: Column(
         children: [
@@ -717,7 +720,7 @@ class _NutritionTabState extends State<NutritionTab> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: _lavender.withOpacity(0.1), 
+                  color: _lavender.withValues(alpha: 0.1), 
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.auto_awesome, color: _lavender, size: 20),
@@ -753,7 +756,7 @@ class _NutritionTabState extends State<NutritionTab> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF8F7FF), 
+                color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF8F7FF), 
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(

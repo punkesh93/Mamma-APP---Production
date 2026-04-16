@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
+import 'package:mammabuddy/providers/auth_provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -187,11 +187,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: const Color(0xFFE8748A).withOpacity(0.2),
+                color: const Color(0xFFE8748A).withValues(alpha: 0.2),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -246,7 +246,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFE8748A).withOpacity(0.3),
+                  color: const Color(0xFFE8748A).withValues(alpha: 0.3),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -302,13 +302,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isDark
-                ? Colors.white.withOpacity(0.05)
+                ? Colors.white.withValues(alpha: 0.05)
                 : const Color(0xFFFFF0F5),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isDark
-                  ? Colors.white.withOpacity(0.1)
-                  : const Color(0xFFE8748A).withOpacity(0.1),
+                  ? Colors.white.withValues(alpha: 0.1)
+                  : const Color(0xFFE8748A).withValues(alpha: 0.1),
             ),
           ),
           child: Row(
@@ -396,9 +396,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             padding: const EdgeInsets.all(12),
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.1),
+              color: Colors.red.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.red.withOpacity(0.2)),
+              border: Border.all(color: Colors.red.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
@@ -420,9 +420,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             padding: const EdgeInsets.all(12),
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.1),
+              color: Colors.green.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.green.withOpacity(0.2)),
+              border: Border.all(color: Colors.green.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
@@ -449,7 +449,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide(
-                color: const Color(0xFFE8748A).withOpacity(0.2),
+                color: const Color(0xFFE8748A).withValues(alpha: 0.2),
               ),
             ),
             focusedBorder: OutlineInputBorder(
@@ -478,7 +478,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide: BorderSide(
-                  color: const Color(0xFFE8748A).withOpacity(0.2),
+                  color: const Color(0xFFE8748A).withValues(alpha: 0.2),
                 ),
               ),
               focusedBorder: OutlineInputBorder(
@@ -535,7 +535,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFE8748A).withOpacity(0.3),
+                  color: const Color(0xFFE8748A).withValues(alpha: 0.3),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -583,13 +583,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             colors: isDark
                 ? [
                     const Color(0xFF121212),
-                    const Color(0xFF1A1A3E).withOpacity(0.4),
-                    const Color(0xFF2E8B72).withOpacity(0.1),
+                    const Color(0xFF1A1A3E).withValues(alpha: 0.4),
+                    const Color(0xFF2E8B72).withValues(alpha: 0.1),
                   ]
                 : [
                     const Color(0xFFFAF5F0),
-                    const Color(0xFFFFE4E6).withOpacity(0.3),
-                    const Color(0xFFE8EAF6).withOpacity(0.3),
+                    const Color(0xFFFFE4E6).withValues(alpha: 0.3),
+                    const Color(0xFFE8EAF6).withValues(alpha: 0.3),
                   ],
           ),
         ),

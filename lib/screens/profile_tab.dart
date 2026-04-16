@@ -4,18 +4,20 @@ import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import '../providers/auth_provider.dart';
-import '../models/user_model.dart';
-import '../core/services/subscription_service.dart';
+import 'package:mammabuddy/providers/auth_provider.dart';
+import 'package:mammabuddy/models/user_model.dart';
+import 'package:mammabuddy/core/services/subscription_service.dart';
+import 'package:mammabuddy/core/constants/app_colors.dart';
+import 'package:mammabuddy/core/constants/app_theme.dart';
+import 'package:mammabuddy/core/constants/app_components.dart';
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
-const _rose = Color(0xFFE8748A);
-const _lavender = Color(0xFF6B4B9A);
-const _sky = Color(0xFF2A7A90);
-const _ink = Color(0xFF1A1A3E);
-const _mauve = Color(0xFF5C5470);
+// ── Design tokens (Legacy mapped to new palette) ──────────────────────────────
+const _rose = AppColors.primary;
+const _lavender = AppColors.warning;
+const _sky = AppColors.primaryDark;
+const _ink = AppColors.textPrimary;
+const _mauve = AppColors.textSecondary;
 
 class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key});
@@ -26,9 +28,6 @@ class ProfileTab extends StatefulWidget {
 
 class _ProfileTabState extends State<ProfileTab> {
   bool _showSettings = false;
-  bool _isEditing = false;
-  String _editName = '';
-  bool _isUploading = false;
   String? _activeSection;
   bool _showCancelConfirm = false;
   bool _isCancelling = false;
@@ -49,7 +48,6 @@ class _ProfileTabState extends State<ProfileTab> {
     super.initState();
     final user = context.read<AuthProvider>().userData;
     if (user != null) {
-      _editName = user.name;
       _goalCalories = (user.dailyGoals?.calories ?? 2200).toString();
       _goalProtein = (user.dailyGoals?.protein ?? 75).toString();
       _goalWater = (user.dailyGoals?.water ?? 8).toString();
@@ -67,7 +65,6 @@ class _ProfileTabState extends State<ProfileTab> {
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
     if (pickedFile != null) {
       if (!mounted) return;
-      setState(() => _isUploading = true);
       try {
         final auth = Provider.of<AuthProvider>(context, listen: false);
         final user = auth.userData;
@@ -78,7 +75,6 @@ class _ProfileTabState extends State<ProfileTab> {
       } catch (e) {
         debugPrint('Error picking image: $e');
       } finally {
-        if (mounted) setState(() => _isUploading = false);
       }
     }
   }
@@ -92,7 +88,6 @@ class _ProfileTabState extends State<ProfileTab> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final isPremium = user.plan == 'premium';
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -100,260 +95,212 @@ class _ProfileTabState extends State<ProfileTab> {
         child: Stack(
           children: [
             SingleChildScrollView(
-              padding: const EdgeInsets.only(top: 20, bottom: 100),
+              padding: const EdgeInsets.only(top: 20, bottom: 100, left: 16, right: 16),
               child: Column(
                 children: [
-                  // ── Profile Picture & Info ────────────────────────────────────
+                  // ── Avatar Header (Center) ───────────────────
                   Center(
                     child: Column(
                       children: [
-                    GestureDetector(
-                      onTap: _pickImage,
-                      child: Stack(
-                        children: [
-                          Container(
-                            width: 96,
-                            height: 96,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surface,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.grey.shade300, width: 2),
-                            ),
-                            child: Center(
-                              child: user.photoUrl != null && user.photoUrl!.isNotEmpty
-                                ? ClipOval(
-                                    child: user.photoUrl!.startsWith('http')
-                                        ? Image.network(user.photoUrl!, width: 92, height: 92, fit: BoxFit.cover)
-                                        : Image.network(user.photoUrl!, width: 92, height: 92, fit: BoxFit.cover),
-                                  )
-                                : const Icon(CupertinoIcons.person_fill, size: 40, color: Colors.grey),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.surface,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4),
-                                ],
-                              ),
-                              child: const Icon(CupertinoIcons.camera_fill, size: 16, color: _rose),
-                            ),
-                          ),
-                          if (_isUploading)
-                            Positioned.fill(
-                              child: Container(
-                                decoration: const BoxDecoration(
-                                  color: Colors.black45,
+                        GestureDetector(
+                          onTap: _pickImage,
+                          child: Stack(
+                            children: [
+                              Container(
+                                width: 96,
+                                height: 96,
+                                decoration: BoxDecoration(
+                                  color: AppColors.card,
                                   shape: BoxShape.circle,
+                                  border: Border.all(color: AppColors.border, width: 2),
                                 ),
-                                child: const Center(child: CircularProgressIndicator(color: Colors.white)),
+                                child: Center(
+                                  child: user.photoUrl != null && user.photoUrl!.isNotEmpty
+                                    ? ClipOval(
+                                        child: user.photoUrl!.startsWith('http')
+                                            ? Image.network(user.photoUrl!, width: 92, height: 92, fit: BoxFit.cover)
+                                            : Image.network(user.photoUrl!, width: 92, height: 92, fit: BoxFit.cover),
+                                      )
+                                    : const Icon(CupertinoIcons.person_fill, size: 40, color: AppColors.textSecondary),
+                                ),
                               ),
-                            ),
-                        ],
-                      ),
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.card,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [AppColors.cardShadow],
+                                  ),
+                                  child: const Icon(CupertinoIcons.camera_fill, size: 16, color: AppColors.primary),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(user.name, style: AppTheme.h1),
+                        Text(user.email ?? '', style: AppTheme.caption),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    if (_isEditing)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 150,
-                            child: TextField(
-                              autofocus: true,
-                              controller: TextEditingController(text: _editName),
-                              onChanged: (v) => _editName = v,
-                              style: GoogleFonts.plusJakartaSans(color: Theme.of(context).colorScheme.onSurface),
-                              textAlign: TextAlign.center,
-                              decoration: InputDecoration(
-                                filled: true,
-                                fillColor: Colors.white,
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () {
-                              setState(() => _isEditing = false);
-                            },
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: const BoxDecoration(color: _rose, shape: BoxShape.circle),
-                              child: Icon(CupertinoIcons.check_mark, color: Theme.of(context).colorScheme.surface, size: 18),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      GestureDetector(
-                        onTap: () => setState(() => _isEditing = true),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                  ),
+                  const SizedBox(height: 24),
+
+                  // ── Streak Card (FFF1F2 Background) ─────────
+                  AppCard(
+                    color: const Color(0xFFFFF1F2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(user.name, style: GoogleFonts.dmSerifDisplay(fontSize: 24, color: Theme.of(context).colorScheme.onSurface)),
-                            const SizedBox(width: 8),
-                            const Icon(CupertinoIcons.pencil, color: Colors.grey, size: 16),
+                            Text('Current Streak', style: AppTheme.caption.copyWith(color: AppColors.primaryDark)),
+                            Text('${user.streakDays} Days', style: AppTheme.h1.copyWith(color: AppColors.primaryDark)),
                           ],
                         ),
-                      ),
-                    const SizedBox(height: 4),
-                    Text(user.email ?? '', style: GoogleFonts.plusJakartaSans(fontSize: 14, color: _mauve)),
-                    if (isPremium) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        decoration: BoxDecoration(color: Colors.amber.withOpacity(0.2), borderRadius: BorderRadius.circular(20)),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                        const Text('🔥', style: TextStyle(fontSize: 40)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ── Progress Card ──────────────────────────
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Icon(CupertinoIcons.star_fill, color: Colors.amber, size: 14),
-                            const SizedBox(width: 4),
-                            Text('MamaBuddy Plus', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Colors.amber.shade800, fontWeight: FontWeight.w700)),
+                            Text('Week Progress', style: AppTheme.sectionTitle),
+                            Text('Week ${user.currentWeek} of 40', style: AppTheme.caption),
                           ],
                         ),
+                        const SizedBox(height: 12),
+                        AppProgressBar(value: (user.currentWeek / 40).clamp(0.0, 1.0)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ── Goals Card ─────────────────────────────
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Daily Goals', style: AppTheme.sectionTitle),
+                        const SizedBox(height: 12),
+                        IconLabelRow(
+                          icon: Icons.local_fire_department,
+                          label: 'Calories',
+                          value: '${user.dailyGoals?.calories ?? 2200} kcal',
+                          iconColor: Colors.orange,
+                        ),
+                        const SizedBox(height: 8),
+                        IconLabelRow(
+                          icon: Icons.restaurant,
+                          label: 'Protein',
+                          value: '${user.dailyGoals?.protein ?? 75}g',
+                          iconColor: Colors.redAccent,
+                        ),
+                        const SizedBox(height: 8),
+                        IconLabelRow(
+                          icon: Icons.local_drink,
+                          label: 'Water',
+                          value: '${user.dailyGoals?.water ?? 8} glasses',
+                          iconColor: Colors.blue,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // ── Badges & Other Settings (Existing) ──────
+                  _buildBadgesSection(user),
+                  const SizedBox(height: 24),
+
+                  _buildSettingsGroup([
+                    if (!user.isPremium!)
+                      _buildListTile(
+                        icon: Icons.workspace_premium,
+                        iconColor: Colors.amber,
+                        title: 'Upgrade to Premium',
+                        subtitle: 'Unlock all features',
+                        onTap: () => context.push('/paywall'),
+                        showDivider: true,
                       ),
-                    ]
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // ── Badges Section (NEW) ──────────────────────────────────────
-              _buildBadgesSection(user),
-              const SizedBox(height: 24),
-
-              // ── Account Settings ──────────────────────────────────────────
-              Padding(
-                padding: const EdgeInsets.only(left: 32, bottom: 8),
-                child: Text('ACCOUNT', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade600, letterSpacing: 1.2)),
-              ),
-              _buildSettingsGroup([
-                if (!isPremium)
-                  _buildListTile(
-                    icon: Icons.workspace_premium,
-                    iconColor: Colors.amber,
-                    title: 'Upgrade to Premium',
-                    subtitle: 'Unlock all features',
-                    onTap: () => context.push('/paywall'),
-                    showDivider: true,
+                    if (user.isPremium!)
+                      _buildListTile(
+                        icon: CupertinoIcons.star_fill,
+                        iconColor: Colors.amber,
+                        title: 'MamaBuddy Plus (Active)',
+                        subtitle: 'Manage your subscription',
+                        onTap: () => setState(() => _activeSection = 'subscription'),
+                        showDivider: true,
+                      ),
+                    _buildListTile(
+                      icon: CupertinoIcons.flag_fill,
+                      iconColor: _rose,
+                      title: 'Edit Daily Goals',
+                      subtitle: '${user.dailyGoals?.calories ?? 2200} kcal · ${user.dailyGoals?.protein ?? 75}g protein',
+                      onTap: () => setState(() => _showSettings = true),
+                      showDivider: true,
+                    ),
+                    _buildListTile(
+                      icon: CupertinoIcons.bell_fill,
+                      iconColor: _lavender,
+                      title: 'Notifications',
+                      subtitle: 'Daily reminders & check-ins',
+                      onTap: () => setState(() => _activeSection = 'notifications'),
+                      showDivider: true,
+                    ),
+                    _buildListTile(
+                      icon: CupertinoIcons.shield_fill,
+                      iconColor: _sky,
+                      title: 'Privacy & Data',
+                      subtitle: 'Manage your data',
+                      onTap: () => setState(() => _activeSection = 'privacy'),
+                      showDivider: true,
+                    ),
+                    _buildListTile(
+                      icon: CupertinoIcons.square_arrow_right,
+                      iconColor: Colors.red,
+                      title: 'Log Out',
+                      onTap: _handleSignOut,
+                      showDivider: false,
+                    ),
+                  ]),
+                  
+                  const SizedBox(height: 24),
+                  Center(
+                    child: Text('MamaBuddy v1.0', style: AppTheme.caption),
                   ),
-                if (isPremium)
-                  _buildListTile(
-                    icon: CupertinoIcons.star_fill,
-                    iconColor: Colors.amber,
-                    title: 'MamaBuddy Plus (Active)',
-                    subtitle: 'Manage your subscription',
-                    onTap: () => setState(() => _activeSection = 'subscription'),
-                    showDivider: true,
-                  ),
-                _buildListTile(
-                  icon: CupertinoIcons.flag_fill,
-                  iconColor: _rose,
-                  title: 'Daily Goals',
-                  subtitle: '${user.dailyGoals?.calories ?? 2200} kcal · ${user.dailyGoals?.protein ?? 75}g protein',
-                  onTap: () => setState(() => _showSettings = true),
-                  showDivider: true,
-                ),
-                _buildListTile(
-                  icon: CupertinoIcons.heart_fill,
-                  iconColor: Colors.pink,
-                  title: 'Partner Mode',
-                  subtitle: user.partnerId != null ? 'Partner connected ✓' : 'Invite your partner',
-                  onTap: () => context.go('/partner'),
-                  showDivider: false,
-                ),
-              ]),
-
-              // ── Preferences ───────────────────────────────────────────────
-              Padding(
-                padding: const EdgeInsets.only(left: 32, top: 16, bottom: 8),
-                child: Text('PREFERENCES', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade600, letterSpacing: 1.2)),
+                ],
               ),
-              _buildSettingsGroup([
-                _buildListTile(
-                  icon: CupertinoIcons.bell_fill,
-                  iconColor: _lavender,
-                  title: 'Notifications',
-                  subtitle: 'Daily reminders & check-ins',
-                  onTap: () => setState(() => _activeSection = 'notifications'),
-                  showDivider: true,
-                ),
-                _buildListTile(
-                  icon: CupertinoIcons.shield_fill,
-                  iconColor: _sky,
-                  title: 'Privacy & Data',
-                  subtitle: 'Manage your data',
-                  onTap: () => setState(() => _activeSection = 'privacy'),
-                  showDivider: false,
-                ),
-              ]),
+            ),
+            // ── Settings Modal ───────────────────────────────────────────────
+            if (_showSettings) _buildSettingsModal(user),
 
-              // ── Danger Zone ───────────────────────────────────────────────
-              const SizedBox(height: 16),
-              _buildSettingsGroup([
-                _buildListTile(
-                  icon: Icons.bug_report,
-                  iconColor: Colors.orange,
-                  title: 'Debug: Reset Subscription',
-                  onTap: () async {
-                    final updatedUser = user.copyWith(plan: 'basic');
-                    await auth.saveUserData(updatedUser);
-                    await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'ai-studio-c578e6c9-8cd4-4412-bd62-c325f63dac05').collection('users').doc(user.uid).update({
-                      'plan': 'basic',
-                      'isPremium': false,
-                      'premiumSince': FieldValue.delete(),
-                    });
-                    await auth.reloadUser();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Subscription Reset')));
-                    }
-                                    },
-                  showDivider: true,
-                ),
-                _buildListTile(
-                  icon: CupertinoIcons.square_arrow_right,
-                  iconColor: Colors.red,
-                  title: 'Log Out',
-                  onTap: _handleSignOut,
-                  showDivider: false,
-                ),
-              ]),
-              
-              const SizedBox(height: 24),
-              Center(
-                child: Text('MamaBuddy v1.0', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Colors.grey.shade500)),
-              ),
-            ],
-          ),
+            // ── Subscription Panel ───────────────────────────────────────────
+            if (_activeSection == 'subscription' && user.isPremium!)
+              _buildSubscriptionPanel(),
+
+            // ── Notifications Panel ─────────────────────────────────────────
+            if (_activeSection == 'notifications') _buildNotificationsPanel(),
+
+            // ── Privacy Panel ────────────────────────────────────────────────
+            if (_activeSection == 'privacy') _buildPrivacyPanel(),
+
+            // ── Cancel Confirm Modal ─────────────────────────────────────────
+            if (_showCancelConfirm) _buildCancelConfirmModal(),
+          ],
         ),
-
-        // ── Settings Modal ───────────────────────────────────────────────
-          if (_showSettings) _buildSettingsModal(user),
-
-          // ── Subscription Panel ───────────────────────────────────────────
-          if (_activeSection == 'subscription' && isPremium) _buildSubscriptionPanel(),
-
-          // ── Notifications Panel ─────────────────────────────────────────
-          if (_activeSection == 'notifications') _buildNotificationsPanel(),
-
-          // ── Privacy Panel ────────────────────────────────────────────────
-          if (_activeSection == 'privacy') _buildPrivacyPanel(),
-
-          // ── Cancel Confirm Modal ─────────────────────────────────────────
-          if (_showCancelConfirm) _buildCancelConfirmModal(),
-        ],
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildBadgesSection(UserModel user) {
     final List<Map<String, dynamic>> allBadges = [
@@ -390,14 +337,14 @@ class _ProfileTabState extends State<ProfileTab> {
                       width: 56,
                       height: 56,
                       decoration: BoxDecoration(
-                        color: isAchieved ? _rose.withOpacity(0.1) : Colors.grey.shade100,
+                        color: isAchieved ? _rose.withValues(alpha: 0.1) : Colors.grey.shade100,
                         shape: BoxShape.circle,
                         border: Border.all(color: isAchieved ? _rose : Colors.grey.shade300, width: 2),
                       ),
                       child: Center(
                         child: Text(
                           badge['icon'],
-                          style: TextStyle(fontSize: 24, color: isAchieved ? null : Colors.black.withOpacity(0.3)),
+                          style: TextStyle(fontSize: 24, color: isAchieved ? null : Colors.black.withValues(alpha: 0.3)),
                         ),
                       ),
                     ),
@@ -449,7 +396,7 @@ class _ProfileTabState extends State<ProfileTab> {
           leading: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
+              color: iconColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: iconColor, size: 20),
@@ -719,7 +666,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: _sky.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: _sky.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
                       const Icon(CupertinoIcons.lock_fill, color: _sky, size: 18),
@@ -748,7 +695,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   width: double.infinity,
                   child: OutlinedButton(
                     onPressed: () {},
-                    style: OutlinedButton.styleFrom(foregroundColor: _sky, side: BorderSide(color: _sky.withOpacity(0.5)), padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                    style: OutlinedButton.styleFrom(foregroundColor: _sky, side: BorderSide(color: _sky.withValues(alpha: 0.5)), padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                     child: Text('📥 Download My Data', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
                   ),
                 ),

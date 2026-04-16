@@ -35,7 +35,7 @@ class _MaternalTrackerScreenState extends State<MaternalTrackerScreen> {
       final latest = await tracker.getLatestRecord(auth.userData!.uid);
       if (latest != null && mounted) {
         _formKey.currentState?.patchValue({
-          'lmp_date': DateTime.tryParse(latest.lmpDate ?? '') ?? DateTime.now().subtract(const Duration(days: 56)),
+          'lmp_date': DateTime.tryParse(latest.lmpDate) ?? DateTime.now().subtract(const Duration(days: 56)),
           'height': latest.heightCm.toString(),
           'pre_weight': latest.prePregnancyWeightKg.toString(),
           'current_weight': latest.currentWeightKg.toString(),
@@ -259,7 +259,7 @@ class _MaternalTrackerScreenState extends State<MaternalTrackerScreen> {
       children: [
         Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
           child: Icon(icon, color: color, size: 20),
         ),
         const SizedBox(width: 12),
@@ -279,11 +279,11 @@ class _MaternalTrackerScreenState extends State<MaternalTrackerScreen> {
     return Container(
       padding: padding ?? const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.03)),
+        border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.03)),
         boxShadow: isDark ? [] : [
-          BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 20, offset: const Offset(0, 10)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 20, offset: const Offset(0, 10)),
         ],
       ),
       child: child,
@@ -294,7 +294,7 @@ class _MaternalTrackerScreenState extends State<MaternalTrackerScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -353,9 +353,9 @@ class _MaternalTrackerScreenState extends State<MaternalTrackerScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
         children: [
@@ -422,7 +422,7 @@ class _MaternalTrackerScreenState extends State<MaternalTrackerScreen> {
         padding: const EdgeInsets.all(20),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         elevation: 4,
-        shadowColor: const Color(0xFF6B4B9A).withOpacity(0.4),
+        shadowColor: const Color(0xFF6B4B9A).withValues(alpha: 0.4),
       ),
     );
   }

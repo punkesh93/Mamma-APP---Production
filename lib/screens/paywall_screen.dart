@@ -3,10 +3,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
-import '../providers/auth_provider.dart';
-import '../core/services/subscription_service.dart';
-import '../core/services/razorpay_service.dart';
+import 'package:mammabuddy/providers/auth_provider.dart';
+import 'package:mammabuddy/core/services/subscription_service.dart';
+import 'package:mammabuddy/core/services/razorpay_service.dart';
 
 class PaywallScreen extends StatefulWidget {
   const PaywallScreen({super.key});
@@ -62,7 +61,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
     try {
       final months = planId == 'monthly' ? 1 : 12;
       await _subscriptionService.activatePremium(user, planId, months);
+      if (!context.mounted) return;
       await auth.reloadUser();
+      if (!context.mounted) return;
       
       if (mounted) {
         setState(() {
@@ -164,6 +165,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
       } else {
         // Fallback for non-IN users (PayPal via URL)
         final url = await _subscriptionService.getPayPalUrl(amount: price.toString(), currency: 'USD');
+        if (!context.mounted) return;
         await launchUrl(url, mode: LaunchMode.externalApplication);
         
         // Manual verification dialog for PayPal
@@ -216,8 +218,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isDark
-                ? [const Color(0xFF121212), const Color(0xFF1A1A3E).withOpacity(0.4)]
-                : [const Color(0xFFFAF5F0), const Color(0xFFFFE4E6).withOpacity(0.3)],
+                ? [const Color(0xFF121212), const Color(0xFF1A1A3E).withValues(alpha: 0.4)]
+                : [const Color(0xFFFAF5F0), const Color(0xFFFFE4E6).withValues(alpha: 0.3)],
           ),
         ),
         child: SafeArea(
@@ -233,7 +235,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(colors: [_rose, Color(0xFFF48FB1)]),
                         borderRadius: BorderRadius.circular(20),
-                        boxShadow: [BoxShadow(color: _rose.withOpacity(0.4), blurRadius: 10, offset: const Offset(0, 4))],
+                        boxShadow: [BoxShadow(color: _rose.withValues(alpha: 0.4), blurRadius: 10, offset: const Offset(0, 4))],
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -248,7 +250,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                     Container(
                       width: 64,
                       height: 64,
-                      decoration: BoxDecoration(color: _rose.withOpacity(0.1), shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: _rose.withValues(alpha: 0.1), shape: BoxShape.circle),
                       child: const Icon(Icons.flash_on, color: _rose, size: 32),
                     ),
                     const SizedBox(height: 16),
@@ -277,8 +279,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                         decoration: BoxDecoration(
                           color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: isSelected ? _rose : (_rose.withOpacity(0.1)), width: isSelected ? 2 : 1),
-                          boxShadow: isSelected ? [BoxShadow(color: _rose.withOpacity(0.2), blurRadius: 16, offset: const Offset(0, 4))] : null,
+                          border: Border.all(color: isSelected ? _rose : (_rose.withValues(alpha: 0.1)), width: isSelected ? 2 : 1),
+                          boxShadow: isSelected ? [BoxShadow(color: _rose.withValues(alpha: 0.2), blurRadius: 16, offset: const Offset(0, 4))] : null,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,7 +315,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                                   height: 24,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: isSelected ? _rose : (_rose.withOpacity(0.3)), width: 2),
+                                    border: Border.all(color: isSelected ? _rose : (_rose.withValues(alpha: 0.3)), width: 2),
                                     color: isSelected ? _rose : Colors.transparent,
                                   ),
                                   child: isSelected ? const Icon(CupertinoIcons.check_mark, color: Colors.white, size: 14) : null,
@@ -348,7 +350,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 16, offset: const Offset(0, -4))],
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 16, offset: const Offset(0, -4))],
                 ),
                 child: Column(
                   children: [
@@ -379,7 +381,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(colors: [_rose, Color(0xFFF48FB1)]),
                             borderRadius: BorderRadius.circular(16),
-                            boxShadow: [BoxShadow(color: _rose.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4))],
+                            boxShadow: [BoxShadow(color: _rose.withValues(alpha: 0.4), blurRadius: 12, offset: const Offset(0, 4))],
                           ),
                           child: Center(
                             child: _isProcessing

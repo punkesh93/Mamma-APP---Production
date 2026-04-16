@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
-import '../providers/auth_provider.dart';
-import '../models/user_model.dart';
+import 'package:mammabuddy/providers/auth_provider.dart';
+import 'package:mammabuddy/models/user_model.dart';
 
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key});
@@ -132,6 +131,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
       // Save to Firestore via auth provider
       await auth.saveUserData(userModel).timeout(const Duration(seconds: 15));
+      if (!context.mounted) return;
       
       if (mounted) {
         context.go('/');
@@ -213,15 +213,15 @@ class _SetupScreenState extends State<SetupScreen> {
         padding: const EdgeInsets.symmetric(vertical: 24),
         decoration: BoxDecoration(
           color: isSelected 
-              ? rose.withOpacity(0.1) 
-              : (isDark ? Colors.white.withOpacity(0.02) : Colors.white),
+              ? rose.withValues(alpha: 0.1) 
+              : (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.white),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isSelected ? rose : (isDark ? Colors.white10 : Colors.black.withOpacity(0.05)),
+            color: isSelected ? rose : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected ? [] : [
-            BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 4)),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4)),
           ],
         ),
         child: Column(
@@ -244,7 +244,7 @@ class _SetupScreenState extends State<SetupScreen> {
         fontSize: 10,
         fontWeight: FontWeight.w900,
         letterSpacing: 1.5,
-        color: isDark ? Colors.white38 : const Color(0xFF5C5470).withOpacity(0.6),
+        color: isDark ? Colors.white38 : const Color(0xFF5C5470).withValues(alpha: 0.6),
       ),
     );
   }
@@ -252,9 +252,9 @@ class _SetupScreenState extends State<SetupScreen> {
   Widget _buildNameField(bool isDark) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.02) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.02) : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05)),
+        border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
       ),
       child: TextField(
         controller: _nameController,
@@ -275,9 +275,9 @@ class _SetupScreenState extends State<SetupScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.02) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.02) : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05)),
+        border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
       ),
       child: DropdownButtonFormField<String>(
         value: _formData['region'] as String? ?? 'US',
@@ -308,7 +308,7 @@ class _SetupScreenState extends State<SetupScreen> {
           color: color,
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
-            BoxShadow(color: color.withOpacity(0.3), blurRadius: 20, offset: const Offset(0, 10)),
+            BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 10)),
           ],
         ),
         child: Center(
@@ -401,9 +401,9 @@ class _SetupScreenState extends State<SetupScreen> {
   Widget _buildTextField(String key, String hint, IconData icon, bool isDark) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.02) : Colors.white,
+        color: isDark ? Colors.white.withValues(alpha: 0.02) : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05)),
+        border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
       ),
       child: TextField(
         onChanged: (v) => _formData[key] = v.trim(),
@@ -429,6 +429,7 @@ class _SetupScreenState extends State<SetupScreen> {
           firstDate: DateTime.now().subtract(const Duration(days: 300)),
           lastDate: DateTime.now(),
         );
+        if (!context.mounted) return;
         if (date != null) {
           setState(() {
             _formData[key] = date.toIso8601String().split('T')[0];
@@ -438,9 +439,9 @@ class _SetupScreenState extends State<SetupScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
-          color: isDark ? Colors.white.withOpacity(0.02) : Colors.white,
+          color: isDark ? Colors.white.withValues(alpha: 0.02) : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05)),
+          border: Border.all(color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
         ),
         child: Row(
           children: [
@@ -465,7 +466,7 @@ class _SetupScreenState extends State<SetupScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 20),
         decoration: BoxDecoration(
-          color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
+          color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(24),
         ),
         child: Center(
@@ -535,9 +536,9 @@ class _SetupScreenState extends State<SetupScreen> {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: isQuiet ? rose.withOpacity(0.1) : (isDark ? Colors.white.withOpacity(0.02) : Colors.white),
+          color: isQuiet ? rose.withValues(alpha: 0.1) : (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.white),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: isQuiet ? rose : (isDark ? Colors.white10 : Colors.black.withOpacity(0.05)), width: isQuiet ? 2 : 1),
+          border: Border.all(color: isQuiet ? rose : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)), width: isQuiet ? 2 : 1),
         ),
         child: Row(
           children: [
@@ -562,9 +563,9 @@ class _SetupScreenState extends State<SetupScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [const Color(0xFF2E8B72).withOpacity(0.15), const Color(0xFF6B4B9A).withOpacity(0.15)]),
+        gradient: LinearGradient(colors: [const Color(0xFF2E8B72).withValues(alpha: 0.15), const Color(0xFF6B4B9A).withValues(alpha: 0.15)]),
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: const Color(0xFF2E8B72).withOpacity(0.3)),
+        border: Border.all(color: const Color(0xFF2E8B72).withValues(alpha: 0.3)),
       ),
       child: Column(
         children: [
@@ -602,12 +603,12 @@ class _SetupScreenState extends State<SetupScreen> {
           Positioned(
             top: -150,
             right: -100,
-            child: _buildBgBlob(const Color(0xFFE8748A).withOpacity(0.1)),
+            child: _buildBgBlob(const Color(0xFFE8748A).withValues(alpha: 0.1)),
           ),
           Positioned(
             bottom: -150,
             left: -100,
-            child: _buildBgBlob(const Color(0xFF2E8B72).withOpacity(0.1)),
+            child: _buildBgBlob(const Color(0xFF2E8B72).withValues(alpha: 0.1)),
           ),
 
           SafeArea(
@@ -624,7 +625,7 @@ class _SetupScreenState extends State<SetupScreen> {
                           height: 6,
                           margin: const EdgeInsets.symmetric(horizontal: 4),
                           decoration: BoxDecoration(
-                            color: isActive ? const Color(0xFFE8748A) : (isDark ? Colors.white10 : Colors.black.withOpacity(0.05)),
+                            color: isActive ? const Color(0xFFE8748A) : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),

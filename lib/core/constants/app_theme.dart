@@ -4,63 +4,91 @@ import 'app_colors.dart';
 
 class AppTheme {
   // Theme layout measurements
-  static const double radiusCard = 20.0;
-  static const double radiusButton = 14.0;
+  static const double spacing8 = 8.0;
+  static const double screenPadding = 16.0;
+  static const double sectionGap = 16.0;
+  static const double radiusCard = 16.0;
+  static const double radiusButton = 12.0;
+  static const double radiusFloatingButton = 28.0;
+
+  static TextStyle get h1 => GoogleFonts.inter(
+        fontSize: 24,
+        fontWeight: FontWeight.bold,
+        color: AppColors.textPrimary,
+      );
+
+  static TextStyle get sectionTitle => GoogleFonts.inter(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary,
+      );
+
+  static TextStyle get body => GoogleFonts.inter(
+        fontSize: 14,
+        fontWeight: FontWeight.normal,
+        color: AppColors.textPrimary,
+      );
+
+  static TextStyle get caption => GoogleFonts.inter(
+        fontSize: 12,
+        fontWeight: FontWeight.normal,
+        color: AppColors.textSecondary,
+      );
 
   static ThemeData get lightTheme => ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
-        scaffoldBackgroundColor: AppColors.bloomCream,
+        scaffoldBackgroundColor: AppColors.background,
         colorScheme: const ColorScheme.light(
-          primary: AppColors.bloomRose,
-          secondary: AppColors.bloomSky,
-          surface: AppColors.bloomCream,
-          error: AppColors.bloomDestructive,
+          primary: AppColors.primary,
+          secondary: AppColors.primaryDark,
+          surface: AppColors.card,
+          error: AppColors.danger,
           onPrimary: Colors.white,
           onSecondary: Colors.white,
-          onSurface: AppColors.bloomInk,
+          onSurface: AppColors.textPrimary,
           onError: Colors.white,
         ),
-        textTheme: GoogleFonts.plusJakartaSansTextTheme().copyWith(
-          displayLarge: GoogleFonts.playfairDisplay(color: AppColors.bloomInk, fontWeight: FontWeight.w700),
-          displayMedium: GoogleFonts.playfairDisplay(color: AppColors.bloomInk, fontWeight: FontWeight.w600),
-          headlineLarge: GoogleFonts.dmSerifDisplay(color: AppColors.bloomInk),
-          headlineMedium: GoogleFonts.dmSerifDisplay(color: AppColors.bloomInk),
-          titleLarge: GoogleFonts.plusJakartaSans(color: AppColors.bloomInk, fontWeight: FontWeight.w600),
-          bodyLarge: GoogleFonts.plusJakartaSans(color: AppColors.bloomBody),
-          bodyMedium: GoogleFonts.plusJakartaSans(color: AppColors.bloomBody),
+        textTheme: GoogleFonts.interTextTheme().copyWith(
+          displayLarge: h1,
+          titleLarge: sectionTitle,
+          bodyLarge: body,
+          bodyMedium: body,
+          labelSmall: caption,
         ),
         appBarTheme: AppBarTheme(
-          backgroundColor: AppColors.bloomCream.withOpacity(0.4),
+          backgroundColor: AppColors.background,
           elevation: 0,
           centerTitle: true,
-          iconTheme: const IconThemeData(color: AppColors.bloomRose),
-          titleTextStyle: GoogleFonts.dmSerifDisplay(
-            color: AppColors.bloomInk,
-            fontSize: 20,
-          ),
+          iconTheme: const IconThemeData(color: AppColors.primary),
+          titleTextStyle: sectionTitle,
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.bloomRose,
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
-            elevation: 4,
+            elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(radiusButton),
             ),
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-            textStyle: GoogleFonts.plusJakartaSans(
+            textStyle: GoogleFonts.inter(
               fontWeight: FontWeight.w600,
               fontSize: 16,
             ),
+          ).copyWith(
+            overlayColor: WidgetStateProperty.resolveWith((states) {
+               if (states.contains(WidgetState.pressed)) return AppColors.primaryDark.withValues(alpha: 0.1);
+               return null;
+            }),
           ),
         ),
         cardTheme: CardThemeData(
-          color: Colors.white,
-          elevation: 1,
+          color: AppColors.card,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radiusCard),
-            side: const BorderSide(color: Color(0x1A2E8B72)), // AppColors.bloomRose.withOpacity(0.1)
+            side: const BorderSide(color: AppColors.border),
           ),
           margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
         ),
@@ -69,131 +97,35 @@ class AppTheme {
           fillColor: Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(radiusButton),
-            borderSide: const BorderSide(color: Color(0x332E8B72)), // AppColors.bloomRose.withOpacity(0.2)
+            borderSide: const BorderSide(color: AppColors.border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(radiusButton),
-            borderSide: const BorderSide(color: Color(0x1A2E8B72)),
+            borderSide: const BorderSide(color: AppColors.border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(radiusButton),
-            borderSide: const BorderSide(color: AppColors.bloomRose, width: 2),
+            borderSide: const BorderSide(color: AppColors.primary, width: 2),
           ),
-          hintStyle: GoogleFonts.plusJakartaSans(color: AppColors.bloomMauve),
-          labelStyle: GoogleFonts.plusJakartaSans(color: AppColors.bloomMauve),
+          hintStyle: caption,
+          labelStyle: body,
           contentPadding: const EdgeInsets.all(16),
         ),
         bottomNavigationBarTheme: BottomNavigationBarThemeData(
-          backgroundColor: Colors.white.withOpacity(0.4),
-          elevation: 0,
-          selectedItemColor: AppColors.bloomRose,
-          unselectedItemColor: AppColors.bloomInk.withOpacity(0.6),
-          selectedLabelStyle: GoogleFonts.plusJakartaSans(
+          backgroundColor: Colors.white,
+          elevation: 10,
+          selectedItemColor: AppColors.primary,
+          unselectedItemColor: AppColors.textSecondary,
+          selectedLabelStyle: GoogleFonts.inter(
             fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
+            fontWeight: FontWeight.w600,
           ),
-          unselectedLabelStyle: GoogleFonts.plusJakartaSans(
+          unselectedLabelStyle: GoogleFonts.inter(
             fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
-          ),
-          type: BottomNavigationBarType.fixed,
-        ),
-      );
-
-  static ThemeData get darkTheme => ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: AppColors.darkBg,
-        colorScheme: const ColorScheme.dark(
-          primary: AppColors.bloomRose,
-          secondary: AppColors.bloomSky,
-          surface: AppColors.darkCard,
-          error: AppColors.bloomDestructive,
-          onPrimary: Colors.white,
-          onSecondary: Colors.white,
-          onSurface: AppColors.darkInk,
-          onError: Colors.white,
-        ),
-        textTheme: GoogleFonts.plusJakartaSansTextTheme().copyWith(
-          displayLarge: GoogleFonts.playfairDisplay(color: AppColors.darkInk, fontWeight: FontWeight.w700),
-          displayMedium: GoogleFonts.playfairDisplay(color: AppColors.darkInk, fontWeight: FontWeight.w600),
-          headlineLarge: GoogleFonts.dmSerifDisplay(color: AppColors.darkInk),
-          headlineMedium: GoogleFonts.dmSerifDisplay(color: AppColors.darkInk),
-          titleLarge: GoogleFonts.plusJakartaSans(color: AppColors.darkInk, fontWeight: FontWeight.w600),
-          bodyLarge: GoogleFonts.plusJakartaSans(color: AppColors.darkSecondary),
-          bodyMedium: GoogleFonts.plusJakartaSans(color: AppColors.darkSecondary),
-        ),
-        appBarTheme: AppBarTheme(
-          backgroundColor: AppColors.darkCard.withOpacity(0.4),
-          elevation: 0,
-          centerTitle: true,
-          iconTheme: const IconThemeData(color: AppColors.bloomRose),
-          titleTextStyle: GoogleFonts.dmSerifDisplay(
-            color: AppColors.darkInk,
-            fontSize: 20,
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.bloomRose,
-            foregroundColor: Colors.white,
-            elevation: 4,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(radiusButton),
-            ),
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-            textStyle: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-            ),
-          ),
-        ),
-        cardTheme: CardThemeData(
-          color: AppColors.darkCard,
-          elevation: 1,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusCard),
-            side: const BorderSide(color: Color(0x0DFFFFFF)), // white with 5% opacity
-          ),
-          margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: AppColors.darkCard,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(radiusButton),
-            borderSide: const BorderSide(color: Color(0x0DFFFFFF)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(radiusButton),
-            borderSide: const BorderSide(color: Color(0x0DFFFFFF)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(radiusButton),
-            borderSide: const BorderSide(color: AppColors.bloomRose, width: 2),
-          ),
-          hintStyle: GoogleFonts.plusJakartaSans(color: AppColors.darkMauve),
-          labelStyle: GoogleFonts.plusJakartaSans(color: AppColors.darkMauve),
-          contentPadding: const EdgeInsets.all(16),
-        ),
-        bottomNavigationBarTheme: BottomNavigationBarThemeData(
-          backgroundColor: AppColors.darkSurface.withOpacity(0.4),
-          elevation: 0,
-          selectedItemColor: AppColors.bloomRose,
-          unselectedItemColor: AppColors.darkMauve.withOpacity(0.6),
-          selectedLabelStyle: GoogleFonts.plusJakartaSans(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
-          ),
-          unselectedLabelStyle: GoogleFonts.plusJakartaSans(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
+            fontWeight: FontWeight.w600,
           ),
           type: BottomNavigationBarType.fixed,
         ),
       );
 }
+

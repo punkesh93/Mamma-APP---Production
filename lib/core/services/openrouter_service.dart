@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../constants/api_constants.dart';
+import 'package:mammabuddy/core/constants/api_constants.dart';
 import 'package:flutter/foundation.dart';
 
 class OpenRouterService {
@@ -150,6 +150,59 @@ If any value is unknown, use 0. Do not include any text before or after the JSON
       userMessage: mealDescription,
       fallbackType: 'meal_nutrition',
     );
+  }
+
+  // ── AI Macro Extraction (NEW) ──────────────────────────────────────────────
+  Future<Map<String, int>> extractMacrosFromMeal(String mealText) async {
+    const systemPrompt = '''You are a nutrition expert. Extract the nutritional value of the following meal. Return ONLY a valid JSON object with these exact integer keys: calories, protein, carbs, fats. Do not include markdown formatting, backticks, or extra text.''';
+
+    // Check if API key is valid
+    if (_apiKey.isEmpty || _apiKey.contains('REPLACE')) {
+      return {'calories': 0, 'protein': 0, 'carbs': 0, 'fats': 0};
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse(ApiConstants.openRouterBaseUrl),
+        headers: {
+          'Authorization': 'Bearer $_apiKey',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'model': ApiConstants.openRouterModel,
+          'messages': [
+            {'role': 'system', 'content': systemPrompt},
+            {'role': 'user', 'content': mealText},
+          ],
+          'temperature': 0.3, // Lower temperature for more consistent JSON output
+        }),
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 429) {
+        debugPrint('OpenRouter rate limit exceeded: 429');
+        throw Exception('Rate limit reached. Please wait a minute.');
+      }
+
+      if (response.statusCode != 200) {
+        debugPrint('OpenRouter error: ${response.statusCode} - ${response.body}');
+        return {'calories': 0, 'protein': 0, 'carbs': 0, 'fats': 0};
+      }
+
+      final data = jsonDecode(response.body);
+      final content = data['choices'][0]['message']['content'] as String;
+
+      // Parse the JSON response
+      final jsonResponse = jsonDecode(content);
+      return {
+        'calories': jsonResponse['calories']?.toInt() ?? 0,
+        'protein': jsonResponse['protein']?.toInt() ?? 0,
+        'carbs': jsonResponse['carbs']?.toInt() ?? 0,
+        'fats': jsonResponse['fats']?.toInt() ?? 0,
+      };
+    } catch (e) {
+      debugPrint('Error extracting macros from meal: $e');
+      return {'calories': 0, 'protein': 0, 'carbs': 0, 'fats': 0};
+    }
   }
 
   // ── For the AI Chat screen ─────────────────────────────────

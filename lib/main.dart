@@ -8,18 +8,19 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 // No firebase options
-import 'providers/auth_provider.dart';
-import 'providers/tracker_provider.dart';
-import 'providers/theme_provider.dart';
-import 'screens/welcome_screen.dart';
-import 'screens/setup_screen.dart';
-import 'screens/home_tab.dart';
-import 'screens/nutrition_tab.dart';
-import 'screens/wellness_tab.dart';
-import 'screens/profile_tab.dart';
-import 'screens/tracker/maternal_tracker_screen.dart';
-import 'screens/chat/ai_chat_screen.dart';
-import 'screens/paywall_screen.dart';
+import 'package:mammabuddy/providers/auth_provider.dart';
+import 'package:mammabuddy/providers/tracker_provider.dart';
+import 'package:mammabuddy/providers/theme_provider.dart';
+import 'package:mammabuddy/screens/welcome_screen.dart';
+import 'package:mammabuddy/screens/setup_screen.dart';
+import 'package:mammabuddy/screens/home_tab.dart';
+import 'package:mammabuddy/screens/nutrition_tab.dart';
+import 'package:mammabuddy/screens/wellness_tab.dart';
+import 'package:mammabuddy/screens/profile_tab.dart';
+import 'package:mammabuddy/screens/tracker/maternal_tracker_screen.dart';
+import 'package:mammabuddy/screens/chat/ai_chat_screen.dart';
+import 'package:mammabuddy/screens/paywall_screen.dart';
+import 'package:mammabuddy/core/constants/app_colors.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -209,92 +210,93 @@ class AppLayoutWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final location = GoRouterState.of(context).uri.path;
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          // Background blobs for consistency
-          Positioned(
-            top: -100,
-            right: -100,
-            child: _buildBgBlob(const Color(0xFFE8748A).withOpacity(isDark ? 0.1 : 0.05)),
-          ),
-          Positioned(
-            bottom: -50,
-            left: -100,
-            child: _buildBgBlob(const Color(0xFF2E8B72).withOpacity(isDark ? 0.1 : 0.05)),
-          ),
-          
-          child,
-          
-          // Custom Bottom Navigation Bar
-          Positioned(
-            bottom: 20,
-            left: 20,
-            right: 20,
-            child: SafeArea(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(isDark ? 0.4 : 0.1),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildNavItem(context, Icons.home_rounded, '/', location == '/', isDark),
-                    _buildNavItem(context, Icons.restaurant_menu_rounded, '/nutrition', location == '/nutrition', isDark),
-                    const SizedBox(width: 40), // Space for FAB
-                    _buildNavItem(context, Icons.spa_rounded, '/wellness', location == '/wellness', isDark),
-                    _buildNavItem(context, Icons.person_rounded, '/profile', location == '/profile', isDark),
-                  ],
-                ),
+    return Consumer<AuthProvider>(
+      builder: (context, auth, _) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+
+        return Scaffold(
+          body: Stack(
+            children: [
+              // Background blobs for consistency
+              Positioned(
+                top: -100,
+                right: -100,
+                child: _buildBgBlob(AppColors.primary.withValues(alpha: isDark ? 0.1 : 0.05)),
               ),
-            ),
-          ),
-          
-          // Floating Action Button Center
-          Positioned(
-            bottom: 45,
-            left: MediaQuery.of(context).size.width / 2 - 28,
-            child: GestureDetector(
-              onTap: () => context.push('/chat'),
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFE8748A), Color(0xFF6B4B9A)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              Positioned(
+                bottom: -50,
+                left: -100,
+                child: _buildBgBlob(AppColors.success.withValues(alpha: isDark ? 0.1 : 0.05)),
+              ),
+              
+              child,
+              
+              // Custom Bottom Navigation Bar
+              Positioned(
+                bottom: 20,
+                left: 20,
+                right: 20,
+                child: SafeArea(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.1),
+                          blurRadius: 20,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildNavItem(context, Icons.home_rounded, '/', location == '/', isDark),
+                        _buildNavItem(context, Icons.restaurant_menu_rounded, '/nutrition', location == '/nutrition', isDark),
+                        const SizedBox(width: 40), // Space for FAB
+                        _buildNavItem(context, Icons.spa_rounded, '/wellness', location == '/wellness', isDark),
+                        _buildNavItem(context, Icons.person_rounded, '/profile', location == '/profile', isDark),
+                      ],
+                    ),
                   ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFE8748A).withOpacity(0.4),
-                      blurRadius: 15,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
                 ),
-                child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 28),
               ),
-            ),
+              
+              // Floating Action Button Center
+              Positioned(
+                bottom: 45,
+                left: MediaQuery.of(context).size.width / 2 - 28,
+                child: GestureDetector(
+                  onTap: () => context.push('/chat'),
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      gradient: AppColors.primaryGradient,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.4),
+                          blurRadius: 15,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 28),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
+
 
   Widget _buildNavItem(BuildContext context, IconData icon, String path, bool isActive, bool isDark) {
     return GestureDetector(

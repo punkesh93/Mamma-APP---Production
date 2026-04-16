@@ -3,7 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import '../providers/auth_provider.dart';
+import 'package:mammabuddy/providers/auth_provider.dart';
 
 // Copying milestone logic for the Journey tab explicitly
 class BabyMilestone {
@@ -82,7 +82,7 @@ class JourneyTab extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFE8748A).withOpacity(0.1),
+                                color: const Color(0xFFE8748A).withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
@@ -116,7 +116,7 @@ class JourneyTab extends StatelessWidget {
                     width: 54,
                     height: 54,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8748A).withOpacity(0.1),
+                      color: const Color(0xFFE8748A).withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(CupertinoIcons.heart_fill, color: Color(0xFFE8748A), size: 28),
@@ -155,7 +155,7 @@ class JourneyTab extends StatelessWidget {
                                 ),
                                 boxShadow: isCurrent ? [
                                   BoxShadow(
-                                    color: const Color(0xFFE8748A).withOpacity(0.4),
+                                    color: const Color(0xFFE8748A).withValues(alpha: 0.4),
                                     blurRadius: 8,
                                     offset: const Offset(0, 2),
                                   )
@@ -178,7 +178,7 @@ class JourneyTab extends StatelessWidget {
                               Expanded(
                                 child: Container(
                                   width: 2,
-                                  color: isPast ? const Color(0xFFE8748A).withOpacity(0.5) : Colors.grey.shade200,
+                                  color: isPast ? const Color(0xFFE8748A).withValues(alpha: 0.5) : Colors.grey.shade200,
                                 ),
                               ),
                           ],
@@ -191,15 +191,15 @@ class JourneyTab extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: isCurrent ? Colors.white : Theme.of(context).colorScheme.surface.withOpacity(0.5),
+                                color: isCurrent ? Colors.white : Theme.of(context).colorScheme.surface.withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                  color: isCurrent ? const Color(0xFFE8748A).withOpacity(0.2) : Colors.grey.withOpacity(0.1),
+                                  color: isCurrent ? const Color(0xFFE8748A).withValues(alpha: 0.2) : Colors.grey.withValues(alpha: 0.1),
                                   width: isCurrent ? 1.5 : 1,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(isCurrent ? 0.05 : 0.02),
+                                    color: Colors.black.withValues(alpha: isCurrent ? 0.05 : 0.02),
                                     blurRadius: 10,
                                     offset: const Offset(0, 4),
                                   )
@@ -262,7 +262,7 @@ class JourneyTab extends StatelessWidget {
                                       p: GoogleFonts.plusJakartaSans(
                                         fontSize: 13, 
                                         height: 1.5, 
-                                        color: isFuture ? Colors.grey.shade500 : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                                        color: isFuture ? Colors.grey.shade500 : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                                       ),
                                     ),
                                   ),

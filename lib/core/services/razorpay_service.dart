@@ -1,6 +1,6 @@
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:flutter/foundation.dart';
-import '../constants/api_constants.dart';
+import 'package:mammabuddy/core/constants/api_constants.dart';
 
 class RazorpayService {
   late Razorpay _razorpay;

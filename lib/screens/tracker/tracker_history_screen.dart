@@ -89,7 +89,7 @@ class TrackerHistoryScreen extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                   Icon(Icons.history_edu, size: 64, color: isDark ? Colors.white24 : Colors.grey.withOpacity(0.3)),
+                   Icon(Icons.history_edu, size: 64, color: isDark ? Colors.white24 : Colors.grey.withValues(alpha: 0.3)),
                    const SizedBox(height: 16),
                    Text('No logs yet', style: GoogleFonts.dmSerifDisplay(fontSize: 20, color: isDark ? Colors.white38 : Colors.grey)),
                    const SizedBox(height: 8),
@@ -118,7 +118,7 @@ class TrackerHistoryScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: const Color(0xFFE8748A),
-                            boxShadow: [BoxShadow(color: const Color(0xFFE8748A).withOpacity(0.4), blurRadius: 8)],
+                            boxShadow: [BoxShadow(color: const Color(0xFFE8748A).withValues(alpha: 0.4), blurRadius: 8)],
                           ),
                         ),
                         if (index != records.length - 1)
@@ -126,7 +126,7 @@ class TrackerHistoryScreen extends StatelessWidget {
                             child: Container(
                               width: 2,
                               margin: const EdgeInsets.symmetric(vertical: 4),
-                              color: const Color(0xFFE8748A).withOpacity(0.15),
+                              color: const Color(0xFFE8748A).withValues(alpha: 0.15),
                             ),
                           ),
                       ],
@@ -141,11 +141,11 @@ class TrackerHistoryScreen extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withOpacity(0.04) : Colors.white,
+                              color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.03)),
+                              border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.03)),
                               boxShadow: isDark ? [] : [
-                                BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 4)),
+                                BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4)),
                               ],
                             ),
                             child: Column(
@@ -183,7 +183,7 @@ class TrackerHistoryScreen extends StatelessWidget {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2E8B72).withOpacity(0.1),
+                                      color: const Color(0xFF2E8B72).withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Row(

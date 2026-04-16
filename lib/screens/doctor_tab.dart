@@ -259,8 +259,8 @@ class _DoctorTabState extends State<DoctorTab> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _sage.withOpacity(0.1)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2))],
+        border: Border.all(color: _sage.withValues(alpha: 0.1)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +270,7 @@ class _DoctorTabState extends State<DoctorTab> {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: _sage.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: _sage.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
                 child: const Icon(Icons.info_outline, color: _sage, size: 22),
               ),
               const SizedBox(width: 12),
@@ -334,10 +334,10 @@ class _DoctorTabState extends State<DoctorTab> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [_sage.withOpacity(0.08), const Color(0xFF6B4B9A).withOpacity(0.05)],
+          colors: [_sage.withValues(alpha: 0.08), const Color(0xFF6B4B9A).withValues(alpha: 0.05)],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _sage.withOpacity(0.15)),
+        border: Border.all(color: _sage.withValues(alpha: 0.15)),
       ),
       child: Row(
         children: [
@@ -374,8 +374,8 @@ class _DoctorTabState extends State<DoctorTab> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _sage.withOpacity(0.1)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2))],
+        border: Border.all(color: _sage.withValues(alpha: 0.1)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
         children: [
@@ -390,7 +390,7 @@ class _DoctorTabState extends State<DoctorTab> {
                   Container(
                     width: 36,
                     height: 36,
-                    decoration: BoxDecoration(color: _sage.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: _sage.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
                     child: const Icon(Icons.folder_special, color: _sage, size: 20),
                   ),
                   const SizedBox(width: 12),
@@ -465,7 +465,7 @@ class _DoctorTabState extends State<DoctorTab> {
       leading: Container(
         width: 40,
         height: 40,
-        decoration: BoxDecoration(color: _sage.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: _sage.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
         child: const Icon(Icons.description, color: _sage, size: 20),
       ),
       title: Text('Report ${report.id.substring(0, 6)}', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 14)),
@@ -489,7 +489,7 @@ class _DoctorTabState extends State<DoctorTab> {
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: _sage.withOpacity(0.06), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: _sage.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
                 child: Text(report.aiAnalysis, style: GoogleFonts.plusJakartaSans(height: 1.5, fontSize: 14)),
               ),
             ],
@@ -520,7 +520,7 @@ class _DoctorTabState extends State<DoctorTab> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 30, offset: const Offset(0, 10))],
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 30, offset: const Offset(0, 10))],
           ),
           child: SingleChildScrollView(
             child: Column(
@@ -621,7 +621,7 @@ class _DoctorTabState extends State<DoctorTab> {
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: _sage.withOpacity(0.06), borderRadius: BorderRadius.circular(12), border: Border.all(color: _sage.withOpacity(0.15))),
+                    decoration: BoxDecoration(color: _sage.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12), border: Border.all(color: _sage.withValues(alpha: 0.15))),
                     child: Text(_aiResponse!, style: GoogleFonts.plusJakartaSans(height: 1.6, fontSize: 14, color: _ink)),
                   ),
                   const SizedBox(height: 16),
