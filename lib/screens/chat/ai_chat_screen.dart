@@ -329,39 +329,69 @@ class _AiChatScreenState extends State<AiChatScreen>
   }
 
   Widget _buildInputBar() {
+    final user = context.watch<AuthProvider>().userData;
+    final isPremium = user?.isPremium ?? false;
+    final int usageCount = user?.aiUsageCount ?? 0;
+    final bool trialEnded = !isPremium && usageCount >= 5;
+
     return Container(
       padding: EdgeInsets.fromLTRB(12, 12, 12, MediaQuery.of(context).viewInsets.bottom > 0 ? 12 : 32),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -4))],
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _messageController,
-              focusNode: _focusNode,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: 'Ask MammaBuddy...',
-                filled: true,
-                fillColor: _cream,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                hintStyle: GoogleFonts.plusJakartaSans(color: _mauve.withValues(alpha: 0.5)),
-              ),
-              onSubmitted: _sendMessage,
+      child: trialEnded
+          ? _buildTrialEndedBar()
+          : Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _messageController,
+                    focusNode: _focusNode,
+                    enabled: !_isTyping,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      hintText: 'Ask MammaBuddy...',
+                      filled: true,
+                      fillColor: _cream,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      hintStyle: GoogleFonts.plusJakartaSans(color: _mauve.withValues(alpha: 0.5)),
+                    ),
+                    onSubmitted: _sendMessage,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(color: _rose, shape: BoxShape.circle),
+                  child: _isTyping
+                      ? const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)))
+                      : IconButton(
+                          onPressed: () => _sendMessage(_messageController.text),
+                          icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                        ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            decoration: const BoxDecoration(color: _rose, shape: BoxShape.circle),
-            child: IconButton(
-              onPressed: () => _sendMessage(_messageController.text),
-              icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
-            ),
-          ),
-        ],
+    );
+  }
+
+  Widget _buildTrialEndedBar() {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: () => context.push('/paywall'),
+        icon: const Icon(Icons.lock_open, size: 18),
+        label: Text('Trial Ended - Upgrade Now', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _rose,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          elevation: 0,
+        ),
       ),
     );
   }

@@ -348,6 +348,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _buildUsageBanner(currentUser),
                 // ── Daily Score (Top) ────────────────────────────────────
                 AppCard(
                   child: Row(
@@ -463,6 +464,55 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
           ),
 
           if (_activeWellness != null) _buildWellnessModal(isDark),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUsageBanner(UserModel user) {
+    final bool isPremium = user.isPremium ?? false;
+    final int usageCount = user.aiUsageCount ?? 0;
+
+    if (isPremium || usageCount < 5) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: _rose.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _rose.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline, color: _rose, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Free AI Trial Expired. Upgrade to Premium to restore limits.',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: _rose,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => context.push('/paywall'),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              'UPGRADE',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: _rose,
+              ),
+            ),
+          ),
         ],
       ),
     );
