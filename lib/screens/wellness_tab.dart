@@ -4,8 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:mammabuddy/providers/auth_provider.dart';
-import 'package:mammabuddy/core/services/openrouter_service.dart';
+import 'package:prega_ai/providers/auth_provider.dart';
+import 'package:prega_ai/core/services/openrouter_service.dart';
+import 'package:prega_ai/core/constants/app_colors.dart';
 
 // Ho'oponopono affirmations
 const _hooponoponoAffirmations = [
@@ -158,7 +159,7 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F0F1A) : const Color(0xFFFAFBFA),
+      backgroundColor: isDark ? AppColors.darkBg : const Color(0xFFFAFBFA),
       extendBodyBehindAppBar: true,
       body: Stack(
         children: [
@@ -178,8 +179,9 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
             ),
 
           SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 80, 20, 120),
+            padding: const EdgeInsets.fromLTRB(20, 80, 20, 140),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // ── Header ───────────────────────────────────────────────────
@@ -275,11 +277,11 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+        color: isDark ? AppColors.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: _lavender.withValues(alpha: 0.2)),
+        border: Border.all(color: AppColors.roseAccent.withValues(alpha: 0.2)),
         boxShadow: isDark ? [] : [
-          BoxShadow(color: _lavender.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, 10)),
+          BoxShadow(color: AppColors.roseAccent.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, 10)),
         ],
       ),
       child: Column(
@@ -350,7 +352,7 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Pregnancy Calm', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 16, color: Colors.white)),
-                  Text('Curated by MammaBuddy', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Colors.white70)),
+                  Text('Curated by Prega AI', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: Colors.white70)),
                 ],
               ),
               const Spacer(),
@@ -456,24 +458,32 @@ class _WellnessTabState extends State<WellnessTab> with TickerProviderStateMixin
   }
 
   Widget _buildActivityList(bool isDark) {
-    return Column(
-      children: [
-        _buildImprovedActivityCard(
-          'Prenatal Yoga', 
-          '15 MIN • RELAXATION', 
-          'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=800', 
-          _sage,
-          isDark,
-        ),
-        const SizedBox(height: 16),
-        _buildImprovedActivityCard(
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      itemCount: 2, // Current defined activities
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: _buildImprovedActivityCard(
+              'Prenatal Yoga', 
+              '15 MIN • RELAXATION', 
+              'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=800', 
+              _sage,
+              isDark,
+            ),
+          );
+        }
+        return _buildImprovedActivityCard(
           'Bonding Meditation', 
           '10 MIN • CONNECTION', 
           'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&q=80&w=800', 
           _sky,
           isDark,
-        ),
-      ],
+        );
+      },
     );
   }
 

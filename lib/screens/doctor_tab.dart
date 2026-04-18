@@ -133,7 +133,7 @@ class _DoctorTabState extends State<DoctorTab> {
 
     try {
       final prompt = '''
-      ROLE: You are Mamma Buddy, a highly supportive pregnancy companion.
+      ROLE: You are Prega AI, a highly supportive pregnancy companion.
       OBJECTIVE: Analyze this medical report or ultrasound image for a user in week ${widget.week} of pregnancy.
       LIMITATIONS: Explain medical terms in simple, gentle, reassuring language. Be extremely celebratory and positive!
       EXPECTATIONS: Provide 3-4 clear, encouraging sentences explaining the key takeaway from the image.
@@ -591,7 +591,7 @@ class _DoctorTabState extends State<DoctorTab> {
                   ElevatedButton.icon(
                     onPressed: _handleAnalyze,
                     icon: const Icon(Icons.auto_awesome),
-                    label: const Text('Analyze with Mamma Buddy AI'),
+                    label: const Text('Analyze with Prega AI AI'),
                     style: ElevatedButton.styleFrom(backgroundColor: _sage, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
                   ),
                 ]

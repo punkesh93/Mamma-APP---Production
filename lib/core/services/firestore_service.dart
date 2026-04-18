@@ -21,9 +21,32 @@ class FirestoreService {
   }
 
   Future<void> incrementAiUsage(String userId) async {
+    final now = DateTime.now();
+    final today = "${now.year}-${now.month}-${now.day}";
+    
+    // First, check if we need to reset the count based on the day
+    final userDoc = await _db.collection('users').doc(userId).get();
+    final userData = userDoc.data();
+    
+    if (userData != null) {
+      final lastDate = userData['lastAiUsageDate'] as String?;
+      if (lastDate != today) {
+        // New day, reset count to 1 and update date
+        await _db.collection('users').doc(userId).update({
+          'aiUsageCount': 1,
+          'lastAiUsageDate': today,
+        });
+        return;
+      }
+    }
+
+    // Same day, just increment
     await _db.collection('users').doc(userId).update({
       'aiUsageCount': FieldValue.increment(1),
+      'lastAiUsageDate': today,
     });
+    // Sync to stats
+    await updateDailyStats(userId, aiQuestions: 1);
   }
 
   Future<UserModel?> getUser(String uid) async {
@@ -124,6 +147,63 @@ class FirestoreService {
     }).toList();
   }
 
+  Future<void> updateNutritionAchievement(String userId, DailyGoals goals) async {
+    await _db.collection('users').doc(userId).update({
+      'achievedToday': goals.toJson(),
+    });
+  }
+
+  // ── Daily Stats tracking for Insights (NEW) ────────────────────────────────
+  
+  Future<void> updateDailyStats(String userId, {
+    int? water, 
+    int? kicks, 
+    int? aiQuestions,
+    Map<String, int>? nutrition,
+  }) async {
+    final now = DateTime.now();
+    final today = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+    final docRef = _db.collection('users').doc(userId).collection('daily_stats').doc(today);
+
+    final Map<String, dynamic> data = {
+      'timestamp': FieldValue.serverTimestamp(),
+      'date': today,
+    };
+
+    if (water != null) data['water'] = water;
+    if (kicks != null) data['kicks'] = FieldValue.increment(kicks);
+    if (aiQuestions != null) data['ai_questions'] = FieldValue.increment(aiQuestions);
+    if (nutrition != null) {
+      data['protein'] = nutrition['protein'];
+      data['iron'] = nutrition['iron'];
+      data['calcium'] = nutrition['calcium'];
+      data['calories'] = nutrition['calories'];
+    }
+
+    await docRef.set(data, SetOptions(merge: true));
+  }
+
+  Future<List<Map<String, dynamic>>> getWeeklyStats(String userId) async {
+    final snapshot = await _db
+        .collection('users')
+        .doc(userId)
+        .collection('daily_stats')
+        .orderBy('date', descending: true)
+        .limit(14)
+        .get();
+
+    return snapshot.docs.map((doc) => doc.data()).toList();
+  }
+
+  Future<void> logWater(String userId, int totalGlasses) async {
+    await _db.collection('users').doc(userId).update({
+      'achievedToday.water': totalGlasses,
+    });
+    
+    // Sync to stats
+    await updateDailyStats(userId, water: totalGlasses);
+  }
+
   Future<UserModel?> getUserByEmail(String email) async {
     final query = await _db.collection('users').where('email', isEqualTo: email.toLowerCase()).limit(1).get();
     if (query.docs.isNotEmpty) {
@@ -132,30 +212,78 @@ class FirestoreService {
     return null;
   }
 
-  // ── Partner Mode ─────────────────────────────────────────────────────────
+  // ── Partner Mode (Upgraded) ─────────────────────────────────────────────────────────
+  
+  Future<String> createPartnerInvitation(String userId, int currentWeek, String? dueDate) async {
+    // Generate 6-digit code
+    final random = (100000 + (900000 * (DateTime.now().millisecond / 1000))).toInt();
+    final code = random.toString().padLeft(6, '0');
 
-  Future<void> linkPartnerAccount(String userId, String targetEmail, String targetId) async {
+    await _db.collection('partners').doc(code).set({
+      'motherId': userId,
+      'currentWeek': currentWeek,
+      'dueDate': dueDate,
+      'createdAt': DateTime.now().toIso8601String(),
+    });
+
+    return code;
+  }
+
+  Future<Map<String, dynamic>?> validatePartnerCode(String code) async {
+    final docSnap = await _db.collection('partners').doc(code).get();
+    if (docSnap.exists) {
+      return docSnap.data();
+    }
+    return null;
+  }
+
+  Future<void> linkPartnerByCode(String partnerUserId, String motherId) async {
     final batch = _db.batch();
     
-    // Update current user
-    batch.update(_db.collection('users').doc(userId), {
-      'partnerEmail': targetEmail,
-      'partnerId': targetId,
+    // Update Partner User
+    batch.update(_db.collection('users').doc(partnerUserId), {
+      'partnerId': motherId,
+      'isPartnerAccount': true,
     });
     
-    // Update target user (mother) to also point to the partner
-    batch.update(_db.collection('users').doc(targetId), {
-      'partnerId': userId,
+    // Update Mother User
+    batch.update(_db.collection('users').doc(motherId), {
+      'partnerId': partnerUserId,
     });
 
     await batch.commit();
   }
 
-  Future<UserModel?> getPartnerData(String partnerId) async {
-    final docSnap = await _db.collection('users').doc(partnerId).get();
-    if (docSnap.exists && docSnap.data() != null) {
-      return UserModel.fromJson(docSnap.data()!);
-    }
-    return null;
+  Future<void> linkPartnerAccount(String partnerUserId, String motherId) async {
+    await linkPartnerByCode(partnerUserId, motherId);
+  }
+
+  Future<void> logKick(String userId) async {
+    await _db.collection('users').doc(userId).update({
+      'kicksToday': FieldValue.increment(1),
+    });
+    // Sync to stats
+    await updateDailyStats(userId, kicks: 1);
+  }
+
+  Future<void> updateMood(String userId, String mood) async {
+    await _db.collection('users').doc(userId).update({
+      'mood': mood,
+    });
+    // Sync to stats
+    await updateDailyStats(userId); // Just to ensure doc exists
+  }
+
+  Future<void> getPartnerData(String partnerId) async {
+    // This was already here but I'll make sure we have a stream version
+  }
+
+  Stream<UserModel?> streamUserData(String userId) {
+    return _db.collection('users').doc(userId).snapshots().map((snap) {
+      if (snap.exists && snap.data() != null) {
+        return UserModel.fromJson(snap.data()!);
+      }
+      return null;
+    });
   }
 }

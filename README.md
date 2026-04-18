@@ -1,4 +1,4 @@
-# mammabuddy
+# Prega AI
 
 A new Flutter project.
 

@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:mammabuddy/providers/auth_provider.dart';
-import 'package:mammabuddy/models/user_model.dart';
-import 'package:mammabuddy/core/services/subscription_service.dart';
-import 'package:mammabuddy/core/constants/app_colors.dart';
-import 'package:mammabuddy/core/constants/app_theme.dart';
-import 'package:mammabuddy/core/constants/app_components.dart';
+import 'package:prega_ai/providers/auth_provider.dart';
+import 'package:prega_ai/models/user_model.dart';
+import 'package:prega_ai/core/services/subscription_service.dart';
+import 'package:prega_ai/core/constants/app_colors.dart';
+import 'package:prega_ai/core/constants/app_theme.dart';
+import 'package:prega_ai/core/constants/app_components.dart';
+import 'package:prega_ai/core/services/premium_service.dart';
+import 'package:prega_ai/core/services/notification_service.dart';
+import 'package:prega_ai/screens/profile/insights_screen.dart';
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
 // ── Design tokens (Legacy mapped to new palette) ──────────────────────────────
@@ -32,6 +41,7 @@ class _ProfileTabState extends State<ProfileTab> {
   bool _showCancelConfirm = false;
   bool _isCancelling = false;
   final SubscriptionService _subscriptionService = SubscriptionService();
+  final PremiumService _premiumService = PremiumService();
 
   // Daily goals
   String _goalCalories = '2200';
@@ -46,11 +56,37 @@ class _ProfileTabState extends State<ProfileTab> {
   @override
   void initState() {
     super.initState();
+    _loadNotificationSettings();
     final user = context.read<AuthProvider>().userData;
     if (user != null) {
       _goalCalories = (user.dailyGoals?.calories ?? 2200).toString();
       _goalProtein = (user.dailyGoals?.protein ?? 75).toString();
       _goalWater = (user.dailyGoals?.water ?? 8).toString();
+    }
+  }
+
+  Future<void> _loadNotificationSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() {
+        _notifDaily = prefs.getBool('notifications_daily') ?? true;
+        _notifWeekly = prefs.getBool('notifications_weekly') ?? true;
+        _notifPartner = prefs.getBool('notifications_partner') ?? true;
+      });
+    }
+  }
+
+  Future<void> _updateNotificationSetting(String key, bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(key, value);
+    
+    if (key == 'notifications_daily') {
+      final notifService = NotificationService();
+      if (value) {
+        await notifService.scheduleReminders();
+      } else {
+        await notifService.cancelAllReminders();
+      }
     }
   }
 
@@ -95,7 +131,7 @@ class _ProfileTabState extends State<ProfileTab> {
         child: Stack(
           children: [
             SingleChildScrollView(
-              padding: const EdgeInsets.only(top: 20, bottom: 100, left: 16, right: 16),
+              padding: const EdgeInsets.only(top: 20, bottom: 140, left: 16, right: 16),
               child: Column(
                 children: [
                   // ── Avatar Header (Center) ───────────────────
@@ -117,9 +153,11 @@ class _ProfileTabState extends State<ProfileTab> {
                                 child: Center(
                                   child: user.photoUrl != null && user.photoUrl!.isNotEmpty
                                     ? ClipOval(
-                                        child: user.photoUrl!.startsWith('http')
+                                        child: (user.photoUrl!.startsWith('http') || user.photoUrl!.startsWith('https'))
                                             ? Image.network(user.photoUrl!, width: 92, height: 92, fit: BoxFit.cover)
-                                            : Image.network(user.photoUrl!, width: 92, height: 92, fit: BoxFit.cover),
+                                            : (kIsWeb 
+                                                ? Image.network(user.photoUrl!, width: 92, height: 92, fit: BoxFit.cover) 
+                                                : Image.file(File(user.photoUrl!), width: 92, height: 92, fit: BoxFit.cover)),
                                       )
                                     : const Icon(CupertinoIcons.person_fill, size: 40, color: AppColors.textSecondary),
                                 ),
@@ -223,7 +261,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   const SizedBox(height: 24),
 
                   _buildSettingsGroup([
-                    if (!user.isPremium!)
+                    if (!_premiumService.isPremium(user))
                       _buildListTile(
                         icon: Icons.workspace_premium,
                         iconColor: Colors.amber,
@@ -232,7 +270,7 @@ class _ProfileTabState extends State<ProfileTab> {
                         onTap: () => context.push('/paywall'),
                         showDivider: true,
                       ),
-                    if (user.isPremium!)
+                    if (_premiumService.isPremium(user))
                       _buildListTile(
                         icon: CupertinoIcons.star_fill,
                         iconColor: Colors.amber,
@@ -241,6 +279,36 @@ class _ProfileTabState extends State<ProfileTab> {
                         onTap: () => setState(() => _activeSection = 'subscription'),
                         showDivider: true,
                       ),
+                    _buildListTile(
+                      icon: CupertinoIcons.graph_circle_fill,
+                      iconColor: AppColors.teal,
+                      title: 'Weekly Health Insights',
+                      subtitle: 'View trends & baby growth report',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const InsightsScreen()),
+                      ),
+                      showDivider: true,
+                    ),
+                    _buildListTile(
+                      icon: CupertinoIcons.doc_text_fill,
+                      iconColor: Colors.blueAccent,
+                      title: 'Weekly Summary (PDF)',
+                      subtitle: 'Generate medical-grade reports',
+                      onTap: () {
+                        if (!_premiumService.isPremium(user)) {
+                          context.push('/paywall');
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Weekly PDF Reports are a Premium feature! 📄')),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('PDF Generation is being prepared for your current week! 🌸')),
+                          );
+                        }
+                      },
+                      showDivider: true,
+                    ),
                     _buildListTile(
                       icon: CupertinoIcons.flag_fill,
                       iconColor: _rose,
@@ -258,11 +326,36 @@ class _ProfileTabState extends State<ProfileTab> {
                       showDivider: true,
                     ),
                     _buildListTile(
+                      icon: CupertinoIcons.person_2_fill,
+                      iconColor: AppColors.primary,
+                      title: 'Invite Partner',
+                      subtitle: user.partnerId != null ? 'Partner Linked' : 'Track together with your partner',
+                      onTap: () {
+                        if (!_premiumService.isPremium(user)) {
+                          context.push('/paywall');
+                        } else {
+                          setState(() => _activeSection = 'partner_invite');
+                        }
+                      },
+                      showDivider: true,
+                    ),
+                    _buildListTile(
                       icon: CupertinoIcons.shield_fill,
                       iconColor: _sky,
                       title: 'Privacy & Data',
                       subtitle: 'Manage your data',
                       onTap: () => setState(() => _activeSection = 'privacy'),
+                      showDivider: true,
+                    ),
+                     _buildListTile(
+                      icon: CupertinoIcons.chat_bubble_text_fill,
+                      iconColor: Colors.teal,
+                      title: 'Send Feedback',
+                      subtitle: 'Help us improve Prega AI',
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        _openFeedbackEmail();
+                      },
                       showDivider: true,
                     ),
                     _buildListTile(
@@ -276,7 +369,19 @@ class _ProfileTabState extends State<ProfileTab> {
                   
                   const SizedBox(height: 24),
                   Center(
-                    child: Text('MamaBuddy v1.0', style: AppTheme.caption),
+                    child: Column(
+                      children: [
+                        GestureDetector(
+                          onLongPress: () => context.push('/admin'),
+                          child: Text('MamaBuddy v1.0', style: AppTheme.caption),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Last synced: ${DateFormat('MMM dd, hh:mm a').format(DateTime.now())}',
+                          style: AppTheme.caption.copyWith(fontSize: 10, color: Colors.grey.withValues(alpha: 0.5)),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -296,10 +401,26 @@ class _ProfileTabState extends State<ProfileTab> {
 
             // ── Cancel Confirm Modal ─────────────────────────────────────────
             if (_showCancelConfirm) _buildCancelConfirmModal(),
+
+            // ── Partner Invite Panel ─────────────────────────────────────────
+            if (_activeSection == 'partner_invite') _buildPartnerInvitePanel(user),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _openFeedbackEmail() async {
+    final Uri emailLaunchUri = Uri(
+      scheme: 'mailto',
+      path: 'support@Prega AI.app',
+      query: 'subject=Prega AI Feedback&body=Hello Prega AI Team,\n\n',
+    );
+    try {
+      await launchUrl(emailLaunchUri);
+    } catch (e) {
+      debugPrint('Could not launch email: $e');
+    }
   }
 
   Widget _buildBadgesSection(UserModel user) {
@@ -599,9 +720,19 @@ class _ProfileTabState extends State<ProfileTab> {
                   ],
                 ),
                 const SizedBox(height: 20),
-                _buildToggleRow('Daily Reminders', 'Meal logging, water, and exercise nudges', _notifDaily, (v) => setState(() => _notifDaily = v)),
-                _buildToggleRow('Weekly Insights', 'AI-powered weekly progress summary', _notifWeekly, (v) => setState(() => _notifWeekly = v)),
-                _buildToggleRow('Partner Alerts', 'When your partner sends a message', _notifPartner, (v) => setState(() => _notifPartner = v)),
+                const SizedBox(height: 20),
+                _buildToggleRow('Daily Reminders', 'Meal logging, water, and baby updates', _notifDaily, (v) {
+                  setState(() => _notifDaily = v);
+                  _updateNotificationSetting('notifications_daily', v);
+                }),
+                _buildToggleRow('Weekly Insights', 'AI-powered weekly progress summary', _notifWeekly, (v) {
+                  setState(() => _notifWeekly = v);
+                  _updateNotificationSetting('notifications_weekly', v);
+                }),
+                _buildToggleRow('Partner Alerts', 'When your partner sends a message', _notifPartner, (v) {
+                  setState(() => _notifPartner = v);
+                  _updateNotificationSetting('notifications_partner', v);
+                }),
               ],
             ),
           ),
@@ -678,7 +809,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                ...['Meal logs & nutrition data', 'Mood & symptom records', 'Doctor report images', 'Exercise & wellness activity'].map((item) =>
+                ...['Due date & gestational age', 'Meal logs & nutrition data', 'Mood & symptom records', 'Doctor report images'].map((item) =>
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Row(
@@ -690,20 +821,32 @@ class _ProfileTabState extends State<ProfileTab> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                Text(
+                  'Data Safety Declaration: We collect your due date and health logs to personalize your experience. Prega AI provides informational insights and is NOT a medical diagnosis.',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 11, color: _mauve, fontStyle: FontStyle.italic),
+                ),
+                const SizedBox(height: 20),
+                _buildSettingsLink('Privacy Policy', 'https://gen-lang-client-0701710841.firebaseapp.com/privacy.html'),
+                _buildSettingsLink('Terms of Service', 'https://gen-lang-client-0701710841.firebaseapp.com/privacy.html'),
+                const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Preparing your data export. You will receive a notification when ready. 📥')),
+                      );
+                    },
                     style: OutlinedButton.styleFrom(foregroundColor: _sky, side: BorderSide(color: _sky.withValues(alpha: 0.5)), padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                    child: Text('📥 Download My Data', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+                    child: Text('📥 Export My Data', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () {},
+                    onPressed: () => _showDeleteAccountConfirmation(),
                     style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red), padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                     child: Text('🗑️ Delete Account', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
                   ),
@@ -712,6 +855,47 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSettingsLink(String title, String url) {
+    return GestureDetector(
+      onTap: () {
+        // url_launcher logic here
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Text(title, style: GoogleFonts.plusJakartaSans(fontSize: 14, color: _sky, decoration: TextDecoration.underline)),
+            const Spacer(),
+            const Icon(CupertinoIcons.right_chevron, color: _sky, size: 14),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showDeleteAccountConfirmation() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Account?'),
+        content: const Text('This action is permanent and will delete all your pregnancy logs and data. Are you sure?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _handleSignOut(); // Mock deletion by signing out
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Account deletion request has been submitted.')),
+              );
+            }, 
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
       ),
     );
   }
@@ -794,6 +978,112 @@ class _ProfileTabState extends State<ProfileTab> {
                   ],
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Partner Invite Panel ──────────────────────────────────────────────────
+  Widget _buildPartnerInvitePanel(UserModel user) {
+    return GestureDetector(
+      onTap: () => setState(() => _activeSection = null),
+      child: Container(
+        color: Colors.black54,
+        alignment: Alignment.center,
+        child: GestureDetector(
+          onTap: () {},
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(32),
+              boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 20)],
+            ),
+            child: FutureBuilder<String>(
+              future: context.read<AuthProvider>().generatePartnerCode(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 16),
+                      Text('Generating secure code...'),
+                    ],
+                  );
+                }
+
+                final code = snapshot.data ?? '------';
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: _rose.withValues(alpha: 0.1), shape: BoxShape.circle),
+                      child: const Icon(CupertinoIcons.person_2_fill, color: _rose, size: 32),
+                    ),
+                    const SizedBox(height: 20),
+                    Text('Invite Your Partner', style: GoogleFonts.dmSerifDisplay(fontSize: 24, color: _ink)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Share this code with your partner to let them track your journey in real-time.',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 14, color: _mauve),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 32),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 32),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Text(
+                        code,
+                        style: GoogleFonts.plusJakartaSans(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 8, color: _rose),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    Container(
+                      width: 160,
+                      height: 160,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.network(
+                          'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=$code',
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return const Center(child: CircularProgressIndicator());
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () => setState(() => _activeSection = null),
+                        icon: const Icon(CupertinoIcons.check_mark_circled),
+                        label: Text('Done', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _rose,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),

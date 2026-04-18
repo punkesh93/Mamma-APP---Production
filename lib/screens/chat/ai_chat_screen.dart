@@ -4,11 +4,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:prega_ai/core/services/analytics_service.dart';
+import 'package:prega_ai/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/services/openrouter_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/services/firestore_service.dart';
+import '../../core/services/premium_service.dart';
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
 const _purple = Color(0xFF6B4B9A);
@@ -27,6 +30,7 @@ class AiChatScreen extends StatefulWidget {
 class _AiChatScreenState extends State<AiChatScreen>
     with SingleTickerProviderStateMixin {
   final OpenRouterService _aiService = OpenRouterService();
+  final PremiumService _premiumService = PremiumService();
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
@@ -54,6 +58,14 @@ class _AiChatScreenState extends State<AiChatScreen>
       duration: const Duration(milliseconds: 600),
     )..repeat(reverse: true);
     _loadChatHistory();
+
+    // Analytics
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final user = context.read<AuthProvider>().userData;
+      if (user != null) {
+        AnalyticsService.instance.trackFeatureUsage(user.uid, 'ai_chat_open');
+      }
+    });
   }
 
   @override
@@ -119,17 +131,18 @@ class _AiChatScreenState extends State<AiChatScreen>
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
 
-    final user = context.read<AuthProvider>().userData;
+    final user = Provider.of<AuthProvider>(context, listen: false).userData;
     if (user == null) return;
-    final isPremium = user.isPremium ?? false;
-    final int usageCount = user.aiUsageCount ?? 0;
 
-    // ── Task 1: Usage Limiter ──
-    if (!isPremium && usageCount >= 5) {
+    final isPremium = _premiumService.isPremium(user);
+    final bool canUseAi = _premiumService.canUseAi(user);
+
+    // ── Gating: Daily Limit ──
+    if (!canUseAi) {
       if (mounted) {
         context.push('/paywall');
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Free trial limit reached. Upgrade to continue chatting! 🌸')),
+          const SnackBar(content: Text('Daily AI limit reached. Upgrade to Premium for unlimited chat! 🌸')),
         );
       }
       return;
@@ -158,6 +171,9 @@ class _AiChatScreenState extends State<AiChatScreen>
           _messages.add({'role': 'assistant', 'content': response});
         });
         _saveChatHistory();
+        
+        // Analytics
+        AnalyticsService.instance.trackFeatureUsage(user.uid, 'ai_chat_message');
       }
     } catch (e) {
       if (mounted) {
@@ -196,7 +212,7 @@ class _AiChatScreenState extends State<AiChatScreen>
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text('MammaBuddy AI', style: GoogleFonts.dmSerifDisplay(color: _ink)),
+        title: Text('Prega AI AI', style: GoogleFonts.dmSerifDisplay(color: _ink)),
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
@@ -330,9 +346,8 @@ class _AiChatScreenState extends State<AiChatScreen>
 
   Widget _buildInputBar() {
     final user = context.watch<AuthProvider>().userData;
-    final isPremium = user?.isPremium ?? false;
-    final int usageCount = user?.aiUsageCount ?? 0;
-    final bool trialEnded = !isPremium && usageCount >= 5;
+    final bool canUseAi = _premiumService.canUseAi(user);
+    final bool limitReached = !canUseAi;
 
     return Container(
       padding: EdgeInsets.fromLTRB(12, 12, 12, MediaQuery.of(context).viewInsets.bottom > 0 ? 12 : 32),
@@ -340,7 +355,7 @@ class _AiChatScreenState extends State<AiChatScreen>
         color: Colors.white,
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -4))],
       ),
-      child: trialEnded
+      child: limitReached
           ? _buildTrialEndedBar()
           : Row(
               children: [
@@ -351,7 +366,7 @@ class _AiChatScreenState extends State<AiChatScreen>
                     enabled: !_isTyping,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: InputDecoration(
-                      hintText: 'Ask MammaBuddy...',
+                      hintText: 'Ask Prega AI...',
                       filled: true,
                       fillColor: _cream,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
@@ -384,7 +399,7 @@ class _AiChatScreenState extends State<AiChatScreen>
       child: ElevatedButton.icon(
         onPressed: () => context.push('/paywall'),
         icon: const Icon(Icons.lock_open, size: 18),
-        label: Text('Trial Ended - Upgrade Now', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+        label: Text('Daily Limit Reached - Upgrade Now', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
         style: ElevatedButton.styleFrom(
           backgroundColor: _rose,
           foregroundColor: Colors.white,

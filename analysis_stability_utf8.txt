@@ -1,0 +1,153 @@
+﻿Analyzing MammaBuddyFlutter...                                  
+
+   info - Don't invoke 'print' in production code - fix.dart:63:3 - avoid_print
+   info - Don't invoke 'print' in production code - fix_icons.dart:59:3 - avoid_print
+warning - Unused import: 'package:timezone/timezone.dart' - lib\core\services\notification_service.dart:2:8 - unused_import
+  error - The named parameter 'settings' is required, but there's no corresponding argument - lib\core\services\notification_service.dart:31:26 - missing_required_argument
+  error - Too many positional arguments: 0 expected, but 1 found - lib\core\services\notification_service.dart:32:7 - extra_positional_arguments_could_be_named
+  error - The named parameter 'id' is required, but there's no corresponding argument - lib\core\services\notification_service.dart:146:26 - missing_required_argument
+  error - Too many positional arguments: 0 expected, but 4 found - lib\core\services\notification_service.dart:146:31 - extra_positional_arguments_could_be_named
+warning - Unused import: '../constants/app_colors.dart' - lib\core\widgets\nutrient_progress_bar.dart:4:8 - unused_import
+warning - Unused import: 'package:prega_ai/core/constants/app_theme.dart' - lib\main.dart:33:8 - unused_import
+warning - Unused import: 'package:prega_ai/core/services/firestore_service.dart' - lib\main.dart:37:8 - unused_import
+   info - The type of the right operand ('ConnectivityResult') isn't a subtype or a supertype of the left operand ('List<ConnectivityResult>') - lib\main.dart:60:35 - unrelated_type_equality_checks
+   info - 'isInDebugMode' is deprecated and shouldn't be used. Use WorkmanagerDebug handlers instead. This parameter has no effect - lib\main.dart:154:5 - deprecated_member_use
+  error - The constructor being called isn't a const constructor - lib\main.dart:185:14 - const_with_non_const
+  error - Expected to find '(' - lib\main.dart:185:20 - expected_token
+  error - Expected to find ',' - lib\main.dart:185:26 - expected_token
+  error - The expression doesn't evaluate to a function, so it can't be invoked - lib\main.dart:185:26 - invocation_of_non_function_expression
+  error - Too many positional arguments: 0 expected, but 1 found - lib\main.dart:185:26 - extra_positional_arguments_could_be_named
+warning - The declaration '_router' isn't referenced - lib\main.dart:190:7 - unused_element
+   info - Constructors for public widgets should have a named 'key' parameter - lib\main.dart:248:7 - use_key_in_widget_constructors
+  error - Unexpected text 'AIApp' - lib\main.dart:248:13 - unexpected_token
+  error - Getters, setters and methods can't be declared to be 'const' - lib\main.dart:249:3 - const_method
+  error - 'AIApp' must have a method body because 'Prega' isn't abstract - lib\main.dart:249:9 - concrete_class_with_abstract_member
+   info - The variable name 'AIApp' isn't a lowerCamelCase identifier - lib\main.dart:249:15 - non_constant_identifier_names
+  error - Super parameters can only be used in non-redirecting generative constructors - lib\main.dart:249:22 - invalid_super_formal_parameter_location
+  error - The type 'State' is declared with 1 type parameters, but 2 type arguments were given - lib\main.dart:252:3 - wrong_number_of_type_arguments
+  error - Expected to find ',' - lib\main.dart:252:15 - expected_token
+  error - The name 'AIApp' isn't a type, so it can't be used as a type argument - lib\main.dart:252:15 - non_type_as_type_argument
+  error - 'Prega.createState' ('State<dynamic> Function()') isn't a valid override of 'StatefulWidget.createState' ('State<StatefulWidget> Function()') - lib\main.dart:252:22 - invalid_override
+   info - Don't put any logic in 'createState' - lib\main.dart:252:39 - no_logic_in_create_state
+  error - A value of type 'Type' can't be returned from the method 'createState' because it has a return type of 'State<dynamic>' - lib\main.dart:252:39 - return_of_invalid_type
+  error - Expected to find ';' - lib\main.dart:252:39 - expected_token
+   info - Missing type annotation - lib\main.dart:252:46 - strict_top_level_inference
+   info - The variable name 'AIAppState' isn't a lowerCamelCase identifier - lib\main.dart:252:46 - non_constant_identifier_names
+  error - 'AIAppState' must have a method body because 'Prega' isn't abstract - lib\main.dart:252:46 - concrete_class_with_abstract_member
+  error - Missing concrete implementation of 'State.build' - lib\main.dart:255:7 - non_abstract_class_inherits_abstract_member
+  error - Unexpected text 'AIAppState' - lib\main.dart:255:14 - unexpected_token
+  error - A class declaration must have a body, even if it is empty - lib\main.dart:255:33 - expected_body
+  error - Expected a method, getter, setter or operator declaration - lib\main.dart:255:38 - expected_executable
+   info - The variable name 'AIApp' isn't a lowerCamelCase identifier - lib\main.dart:255:45 - non_constant_identifier_names
+  error - Expected to find ';' - lib\main.dart:255:45 - expected_token
+  error - The non-nullable variable 'AIApp' must be initialized - lib\main.dart:255:45 - not_initialized_non_nullable_variable
+  error - Expected a method, getter, setter or operator declaration - lib\main.dart:255:50 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\main.dart:255:52 - expected_executable
+warning - Unused import: 'package:prega_ai/models/user_model.dart' - lib\screens\chat\ai_chat_screen.dart:8:8 - unused_import
+warning - The declaration '_handleAiMealLog' isn't referenced - lib\screens\home_tab.dart:63:16 - unused_element
+  error - The method 'base64Encode' isn't defined for the type '_HomeTabState' - lib\screens\home_tab.dart:296:20 - undefined_method
+  error - The method 'fetchUserData' isn't defined for the type 'AuthProvider' - lib\screens\home_tab.dart:633:50 - undefined_method
+   info - Don't use 'BuildContext's across async gaps - lib\screens\home_tab.dart:634:21 - use_build_context_synchronously
+warning - The '!' will have no effect because the receiver can't be null - lib\screens\home_tab.dart:634:86 - unnecessary_non_null_assertion
+warning - The value of the field '_firestoreService' isn't used - lib\screens\nutrition_tab.dart:26:26 - unused_field
+warning - The value of the field '_speechEnabled' isn't used - lib\screens\nutrition_tab.dart:47:8 - unused_field
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\nutrition_tab.dart:134:13 - use_build_context_synchronously
+warning - The declaration '_buildDailyStats' isn't referenced - lib\screens\nutrition_tab.dart:516:10 - unused_element
+   info - The import of 'package:flutter/cupertino.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart' - lib\screens\onboarding_screen.dart:2:8 - unnecessary_import
+warning - Unused import: 'package:prega_ai/core/constants/app_colors.dart' - lib\screens\partner\partner_dashboard_tab.dart:8:8 - unused_import
+warning - The declaration '_getBabyImage' isn't referenced - lib\screens\partner\partner_dashboard_tab.dart:71:10 - unused_element
+warning - The value of the local variable 'months' isn't used - lib\screens\paywall_screen.dart:69:13 - unused_local_variable
+   info - The private field _showCancelConfirm could be 'final' - lib\screens\profile_tab.dart:40:8 - prefer_final_fields
+   info - The private field _isCancelling could be 'final' - lib\screens\profile_tab.dart:41:8 - prefer_final_fields
+warning - The declaration '_updateNotificationSetting' isn't referenced - lib\screens\profile_tab.dart:78:16 - unused_element
+  error - The method 'NotificationService' isn't defined for the type '_ProfileTabState' - lib\screens\profile_tab.dart:83:28 - undefined_method
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:495:25 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:526:124 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:539:20 - undefined_function
+  error - Undefined name '_showSettings' - lib\screens\profile_tab.dart:539:35 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:547:55 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:558:139 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:561:49 - undefined_function
+  error - Undefined name '_showSettings' - lib\screens\profile_tab.dart:561:64 - undefined_identifier
+  error - Undefined name '_goalCalories' - lib\screens\profile_tab.dart:565:55 - undefined_identifier
+  error - Undefined name '_goalCalories' - lib\screens\profile_tab.dart:565:77 - undefined_identifier
+  error - Undefined name '_goalProtein' - lib\screens\profile_tab.dart:567:51 - undefined_identifier
+  error - Undefined name '_goalProtein' - lib\screens\profile_tab.dart:567:72 - undefined_identifier
+  error - Undefined name '_goalWater' - lib\screens\profile_tab.dart:569:55 - undefined_identifier
+  error - Undefined name '_goalWater' - lib\screens\profile_tab.dart:569:74 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:575:23 - undefined_function
+  error - Undefined name '_showSettings' - lib\screens\profile_tab.dart:575:38 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:599:62 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:614:20 - undefined_function
+  error - Undefined name '_activeSection' - lib\screens\profile_tab.dart:614:35 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:622:55 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:633:145 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:636:49 - undefined_function
+  error - Undefined name '_activeSection' - lib\screens\profile_tab.dart:636:64 - undefined_identifier
+  error - Undefined name '_subscriptionService' - lib\screens\profile_tab.dart:657:28 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:673:98 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:682:38 - undefined_function
+  error - Undefined name '_showCancelConfirm' - lib\screens\profile_tab.dart:682:53 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:698:20 - undefined_function
+  error - Undefined name '_activeSection' - lib\screens\profile_tab.dart:698:35 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:706:55 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:717:141 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:720:49 - undefined_function
+  error - Undefined name '_activeSection' - lib\screens\profile_tab.dart:720:64 - undefined_identifier
+  error - Undefined name '_notifDaily' - lib\screens\profile_tab.dart:725:93 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:726:19 - undefined_function
+  error - Undefined name '_notifDaily' - lib\screens\profile_tab.dart:726:34 - undefined_identifier
+  error - The function '_updateNotificationSetting' isn't defined - lib\screens\profile_tab.dart:727:19 - undefined_function
+  error - Undefined name '_notifWeekly' - lib\screens\profile_tab.dart:729:90 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:730:19 - undefined_function
+  error - Undefined name '_notifWeekly' - lib\screens\profile_tab.dart:730:34 - undefined_identifier
+  error - The function '_updateNotificationSetting' isn't defined - lib\screens\profile_tab.dart:731:19 - undefined_function
+  error - Undefined name '_notifPartner' - lib\screens\profile_tab.dart:733:88 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:734:19 - undefined_function
+  error - Undefined name '_notifPartner' - lib\screens\profile_tab.dart:734:34 - undefined_identifier
+  error - The function '_updateNotificationSetting' isn't defined - lib\screens\profile_tab.dart:735:19 - undefined_function
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:755:123 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:773:20 - undefined_function
+  error - Undefined name '_activeSection' - lib\screens\profile_tab.dart:773:35 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:781:55 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:792:142 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:795:49 - undefined_function
+  error - Undefined name '_activeSection' - lib\screens\profile_tab.dart:795:64 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:807:168 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:838:44 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:883:16 - undefined_identifier
+  error - The function '_handleSignOut' isn't defined - lib\screens\profile_tab.dart:892:15 - undefined_function
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:907:20 - undefined_function
+  error - Undefined name '_showCancelConfirm' - lib\screens\profile_tab.dart:907:35 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:916:55 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:927:110 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:935:42 - undefined_function
+  error - Undefined name '_showCancelConfirm' - lib\screens\profile_tab.dart:935:57 - undefined_identifier
+  error - Undefined name '_isCancelling' - lib\screens\profile_tab.dart:944:31 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:945:27 - undefined_function
+  error - Undefined name '_isCancelling' - lib\screens\profile_tab.dart:946:29 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:949:42 - undefined_identifier
+  error - Undefined name 'mounted' - lib\screens\profile_tab.dart:963:33 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:964:31 - undefined_function
+  error - Undefined name '_isCancelling' - lib\screens\profile_tab.dart:965:33 - undefined_identifier
+  error - Undefined name '_showCancelConfirm' - lib\screens\profile_tab.dart:966:33 - undefined_identifier
+  error - Undefined name '_activeSection' - lib\screens\profile_tab.dart:967:33 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:969:52 - undefined_identifier
+  error - Undefined name '_isCancelling' - lib\screens\profile_tab.dart:976:32 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:992:20 - undefined_function
+  error - Undefined name '_activeSection' - lib\screens\profile_tab.dart:992:35 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:1002:31 - undefined_identifier
+  error - Undefined name 'context' - lib\screens\profile_tab.dart:1007:23 - undefined_identifier
+  error - The function 'setState' isn't defined - lib\screens\profile_tab.dart:1074:42 - undefined_function
+  error - Undefined name '_activeSection' - lib\screens\profile_tab.dart:1074:57 - undefined_identifier
+  error - Expected a method, getter, setter or operator declaration - lib\screens\profile_tab.dart:1094:1 - expected_executable
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\setup_screen.dart:292:9 - deprecated_member_use
+warning - The asset directory 'assets/illustrations/' doesn't exist - pubspec.yaml:57:7 - asset_directory_does_not_exist
+   info - The imported package 'Prega AI' isn't a dependency of the importing package - test\widget_test.dart:11:8 - depend_on_referenced_packages
+  error - Target of URI doesn't exist: 'package:Prega AI/main.dart' - test\widget_test.dart:11:8 - uri_does_not_exist
+  error - Expected to find '(' - test\widget_test.dart:16:35 - expected_token
+  error - The name 'Prega' isn't a class - test\widget_test.dart:16:35 - creation_with_non_type
+  error - Expected to find ',' - test\widget_test.dart:16:41 - expected_token
+  error - The function 'AIApp' isn't defined - test\widget_test.dart:16:41 - undefined_function
+  error - Too many positional arguments: 1 expected, but 2 found - test\widget_test.dart:16:41 - extra_positional_arguments_could_be_named
+

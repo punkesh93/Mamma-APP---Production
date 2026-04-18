@@ -3,7 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:mammabuddy/providers/auth_provider.dart';
+import 'package:prega_ai/providers/auth_provider.dart';
 
 // Copying milestone logic for the Journey tab explicitly
 class BabyMilestone {

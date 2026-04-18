@@ -46,9 +46,11 @@ class SubscriptionService {
   }
 
   Future<Uri> getPayPalUrl({required String amount, required String currency}) async {
-    final business = dotenv.env['PAYPAL_EMAIL'] ?? 'punkesh93@gmail.com';
+    final business = dotenv.env['PAYPAL_EMAIL'] ?? 'punkesh93-facilitator@gmail.com';
+    // Sandbox URL for testing
+    const baseUrl = 'https://www.sandbox.paypal.com/cgi-bin/webscr';
     return Uri.parse(
-      'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=$business&amount=$amount&currency_code=$currency&item_name=MammaBuddy+Premium'
+      '$baseUrl?cmd=_xclick&business=$business&amount=$amount&currency_code=$currency&item_name=Prega AI+Premium'
     );
   }
 

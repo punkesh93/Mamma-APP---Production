@@ -1,0 +1,17 @@
+﻿Analyzing MammaBuddyFlutter...                                  
+
+   info - Don't invoke 'print' in production code - fix.dart:63:3 - avoid_print
+   info - Don't invoke 'print' in production code - fix_icons.dart:59:3 - avoid_print
+warning - Unused import: '../constants/app_colors.dart' - lib\core\widgets\nutrient_progress_bar.dart:3:8 - unused_import
+warning - Duplicate import - lib\main.dart:7:8 - duplicate_import
+warning - The declaration '_handleAiMealLog' isn't referenced - lib\screens\home_tab.dart:63:16 - unused_element
+warning - The value of the field '_firestoreService' isn't used - lib\screens\nutrition_tab.dart:26:26 - unused_field
+warning - The value of the field '_speechEnabled' isn't used - lib\screens\nutrition_tab.dart:47:8 - unused_field
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\nutrition_tab.dart:134:13 - use_build_context_synchronously
+warning - The declaration '_buildDailyStats' isn't referenced - lib\screens\nutrition_tab.dart:516:10 - unused_element
+   info - The import of 'package:flutter/cupertino.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart' - lib\screens\onboarding_screen.dart:2:8 - unnecessary_import
+warning - Unused import: 'package:mammabuddy/core/constants/app_colors.dart' - lib\screens\partner\partner_dashboard_tab.dart:8:8 - unused_import
+warning - The declaration '_getBabyImage' isn't referenced - lib\screens\partner\partner_dashboard_tab.dart:71:10 - unused_element
+warning - The value of the local variable 'months' isn't used - lib\screens\paywall_screen.dart:64:13 - unused_local_variable
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\setup_screen.dart:283:9 - deprecated_member_use
+

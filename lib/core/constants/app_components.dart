@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
-import 'app_theme.dart';
+import 'package:prega_ai/core/constants/app_colors.dart';
+import 'package:prega_ai/core/constants/app_theme.dart';
 
 class AppCard extends StatelessWidget {
   final Widget child;

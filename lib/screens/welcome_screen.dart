@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:mammabuddy/providers/auth_provider.dart';
+import 'package:prega_ai/providers/auth_provider.dart';
+import 'package:prega_ai/core/constants/app_colors.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:prega_ai/core/services/analytics_service.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -13,6 +15,12 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   String _view = 'options'; // options, email-signup, email-login, forgot-password
+
+  @override
+  void initState() {
+    super.initState();
+    AnalyticsService.instance.trackOnboardingStart();
+  }
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -52,27 +60,29 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         context.go('/setup');
       }
     } catch (err) {
-      String errorMsg = 'An unexpected error occurred during sign-in.';
-      final errorString = err.toString().toLowerCase();
-
-      if (errorString.contains('cancelled') || errorString.contains('popup closed')) {
-        errorMsg = 'Sign-in was cancelled. Please try again.';
-      } else if (errorString.contains('popup blocked')) {
-        errorMsg = 'Popup was blocked by your browser. Please allow popups or try email login.';
-      } else if (errorString.contains('popup request')) {
-        errorMsg = 'A sign-in window is already open. Please check your other tabs.';
+      String errorMsg = err.toString();
+      
+      if (errorMsg.contains('not configured')) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Google Sign-In not configured, use email'),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 3),
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Sign-in Error: $err'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       }
-
       setState(() => _error = errorMsg);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('G-Auth Error: $err', style: const TextStyle(color: Colors.white)),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 8),
-          ),
-        );
-      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -111,7 +121,19 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         context.go('/setup');
       }
     } catch (err) {
-      setState(() => _error = 'Auth error: ${err.toString()}');
+      String errorMsg = err.toString();
+      if (errorMsg.contains('timeout')) {
+        errorMsg = 'Login timed out. Please check your internet connection.';
+      }
+      setState(() => _error = errorMsg);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMsg),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -156,7 +178,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Welcome to Mamma Buddy',
+          'Welcome to Prega AI',
           style: TextStyle(
             fontSize: 32,
             fontWeight: FontWeight.bold,
@@ -187,7 +209,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: const Color(0xFFE8748A).withValues(alpha: 0.2),
+                color: AppColors.accent.withValues(alpha: 0.2),
               ),
               boxShadow: [
                 BoxShadow(
@@ -206,7 +228,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Color(0xFFE8748A),
+                      color: AppColors.accent,
                     ),
                   )
                 else
@@ -240,8 +262,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFE8748A), Color(0xFFF48FB1)],
+              gradient: LinearGradient(
+                colors: [AppColors.accent, const Color(0xFFFFB2A6)],
               ),
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
@@ -263,6 +285,38 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             ),
           ),
         ).animate().fadeIn(delay: 100.ms).slideX(begin: 0.1, duration: 300.ms),
+        const SizedBox(height: 16),
+
+        // Partner Join Button
+        GestureDetector(
+          onTap: () => context.push('/partner-join'),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+            decoration: BoxDecoration(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: const Color(0xFF6B4B9A).withValues(alpha: 0.5),
+                width: 2,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.people_outline, color: Color(0xFF6B4B9A)),
+                const SizedBox(width: 12),
+                Text(
+                  'Join as a Partner',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : const Color(0xFF6B4B9A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ).animate().fadeIn(delay: 200.ms).slideX(begin: 0.1, duration: 300.ms),
         const SizedBox(height: 24),
 
         // Login link
@@ -288,7 +342,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFE8748A),
+                  color: AppColors.accent,
                 ),
               ),
             ),
@@ -308,14 +362,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             border: Border.all(
               color: isDark
                   ? Colors.white.withValues(alpha: 0.1)
-                  : const Color(0xFFE8748A).withValues(alpha: 0.1),
+                  : AppColors.accent.withValues(alpha: 0.1),
             ),
           ),
           child: Row(
             children: [
               const Icon(
                 Icons.shield,
-                color: Color(0xFFE8748A),
+                color: AppColors.accent,
                 size: 20,
               ),
               const SizedBox(width: 12),
@@ -359,7 +413,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             children: [
               const Icon(
                 Icons.arrow_back,
-                color: Color(0xFFE8748A),
+                color: AppColors.accent,
                 size: 20,
               ),
               const SizedBox(width: 4),
@@ -368,7 +422,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? const Color(0xFFE8748A) : const Color(0xFFE8748A),
+                  color: AppColors.accent,
                 ),
               ),
             ],
@@ -449,12 +503,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide(
-                color: const Color(0xFFE8748A).withValues(alpha: 0.2),
+                color: AppColors.accent.withValues(alpha: 0.2),
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFE8748A), width: 2),
+              borderSide: const BorderSide(color: AppColors.accent, width: 2),
             ),
             labelStyle: TextStyle(
               color: isDark ? const Color(0xFFB0A8C0) : const Color(0xFF5C5470),
@@ -478,12 +532,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide: BorderSide(
-                  color: const Color(0xFFE8748A).withValues(alpha: 0.2),
+                  color: AppColors.accent.withValues(alpha: 0.2),
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFFE8748A), width: 2),
+                borderSide: const BorderSide(color: AppColors.accent, width: 2),
               ),
               labelStyle: TextStyle(
                 color: isDark ? const Color(0xFFB0A8C0) : const Color(0xFF5C5470),
@@ -506,7 +560,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 'Forgot password?',
                 style: TextStyle(
                   fontSize: 14,
-                  color: Color(0xFFE8748A),
+                  color: AppColors.accent,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -529,8 +583,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFE8748A), Color(0xFFF48FB1)],
+              gradient: LinearGradient(
+                colors: [AppColors.accent, const Color(0xFFFFB2A6)],
               ),
               borderRadius: BorderRadius.circular(16),
               boxShadow: [

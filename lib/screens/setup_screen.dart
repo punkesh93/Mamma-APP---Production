@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
-import 'package:mammabuddy/providers/auth_provider.dart';
-import 'package:mammabuddy/models/user_model.dart';
+import 'package:prega_ai/providers/auth_provider.dart';
+import 'package:prega_ai/models/user_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:prega_ai/core/services/analytics_service.dart';
 
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key});
@@ -131,6 +133,13 @@ class _SetupScreenState extends State<SetupScreen> {
 
       // Save to Firestore via auth provider
       await auth.saveUserData(userModel).timeout(const Duration(seconds: 15));
+      
+      // Analytics: track onboarding complete
+      AnalyticsService.instance.trackOnboardingComplete(firebaseUser.uid);
+      
+      // Save due date to SharedPreferences for background tasks
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('dueDate', dueDate);
       if (!context.mounted) return;
       
       if (mounted) {
@@ -164,7 +173,7 @@ class _SetupScreenState extends State<SetupScreen> {
           ),
         ),
         Text(
-          "Personalize your experience with MammaBuddy",
+          "Personalize your experience with Prega AI",
           style: GoogleFonts.plusJakartaSans(
             fontSize: 14,
             color: isDark ? const Color(0xFFB0A8C0) : const Color(0xFF5C5470),
@@ -345,7 +354,7 @@ class _SetupScreenState extends State<SetupScreen> {
           ),
         ),
         Text(
-          isPartner ? "Connect with her MammaBuddy profile" : "Tell us about your miracle journey",
+          isPartner ? "Connect with her Prega AI profile" : "Tell us about your miracle journey",
           style: GoogleFonts.plusJakartaSans(
             fontSize: 14,
             color: isDark ? const Color(0xFFB0A8C0) : const Color(0xFF5C5470),
@@ -520,7 +529,7 @@ class _SetupScreenState extends State<SetupScreen> {
           children: [
             Expanded(child: _buildSecondaryButton('Back', () => setState(() => _step = 2), isDark)),
             const SizedBox(width: 16),
-            Expanded(flex: 2, child: _buildPrimaryButton('Experience MammaBuddy', _handleComplete, rose)),
+            Expanded(flex: 2, child: _buildPrimaryButton('Experience Prega AI', _handleComplete, rose)),
           ],
         ),
       ],

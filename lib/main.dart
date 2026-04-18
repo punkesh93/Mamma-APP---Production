@@ -1,26 +1,133 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:workmanager/workmanager.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-// No firebase options
-import 'package:mammabuddy/providers/auth_provider.dart';
-import 'package:mammabuddy/providers/tracker_provider.dart';
-import 'package:mammabuddy/providers/theme_provider.dart';
-import 'package:mammabuddy/screens/welcome_screen.dart';
-import 'package:mammabuddy/screens/setup_screen.dart';
-import 'package:mammabuddy/screens/home_tab.dart';
-import 'package:mammabuddy/screens/nutrition_tab.dart';
-import 'package:mammabuddy/screens/wellness_tab.dart';
-import 'package:mammabuddy/screens/profile_tab.dart';
-import 'package:mammabuddy/screens/tracker/maternal_tracker_screen.dart';
-import 'package:mammabuddy/screens/chat/ai_chat_screen.dart';
-import 'package:mammabuddy/screens/paywall_screen.dart';
-import 'package:mammabuddy/core/constants/app_colors.dart';
+import 'package:prega_ai/firebase_options.dart';
+import 'package:prega_ai/providers/auth_provider.dart';
+import 'package:prega_ai/providers/tracker_provider.dart';
+import 'package:prega_ai/providers/theme_provider.dart';
+import 'package:prega_ai/screens/onboarding_screen.dart';
+import 'package:prega_ai/screens/setup_screen.dart';
+import 'package:prega_ai/providers/nutrition_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:prega_ai/screens/home_tab.dart';
+import 'package:prega_ai/screens/nutrition_tab.dart';
+import 'package:prega_ai/screens/wellness_tab.dart';
+import 'package:prega_ai/screens/profile_tab.dart';
+import 'package:prega_ai/screens/tracker/maternal_tracker_screen.dart';
+import 'package:prega_ai/screens/chat/ai_chat_screen.dart';
+import 'package:prega_ai/screens/paywall_screen.dart';
+import 'package:prega_ai/screens/admin/admin_dashboard_screen.dart';
+import 'package:prega_ai/core/constants/app_colors.dart';
+import 'package:prega_ai/screens/partner/partner_code_entry_screen.dart';
+
+import 'package:prega_ai/screens/welcome_screen.dart';
+
+import 'package:prega_ai/core/constants/app_theme.dart';
+import 'package:prega_ai/core/services/notification_service.dart';
+import 'package:prega_ai/core/services/openrouter_service.dart';
+import 'package:prega_ai/core/constants/baby_data.dart';
+import 'package:prega_ai/core/services/firestore_service.dart';
+
+@pragma('vm:entry-point')
+void callbackDispatcher() {
+  Workmanager().executeTask((taskName, inputData) async {
+    final notificationService = NotificationService();
+    await notificationService.initialize();
+    
+    final prefs = await SharedPreferences.getInstance();
+    final dueDateStr = prefs.getString('dueDate');
+    if (dueDateStr == null) return true;
+    
+    final dueDate = DateTime.parse(dueDateStr);
+    final week = NotificationService.calculateWeek(dueDate);
+    
+    // Respect quiet hours 10pm-7am
+    final now = DateTime.now();
+    if (now.hour >= 22 || now.hour < 7) {
+      return true; // Skip if in window
+    }
+
+    final openRouter = OpenRouterService();
+    final connectivity = await Connectivity().checkConnectivity();
+    final isOnline = connectivity != ConnectivityResult.none;
+
+    switch (taskName) {
+      case "morning_task":
+        final data = babySizes[week] ?? babySizes[4]!;
+        String message;
+        if (isOnline) {
+          message = await openRouter.generateNotificationMessage(
+            week: week,
+            fruit: data.fruit,
+            cm: data.lengthCm,
+            milestone: data.milestone,
+          );
+        } else {
+          message = "Good morning! Week $week — baby is the size of a ${data.fruit}, about ${data.lengthCm}cm. ${data.milestone} today.";
+        }
+        await notificationService.showNotification(
+          id: 1,
+          title: "Good Morning, Mama! 🌸",
+          body: message,
+        );
+        break;
+
+      case "water_task":
+        final waterCount = prefs.getInt('waterCountToday') ?? 0;
+        if (waterCount < 4) {
+          await notificationService.showNotification(
+            id: 2,
+            title: "Hydration Check 💧",
+            body: "Time for water — you're at $waterCount/8 glasses. Baby loves hydration.",
+          );
+        }
+        break;
+
+      case "dinner_task":
+        // Check if dinner logged - checking SharedPreferences first for simplicity in background
+        final dinnerLogged = prefs.getBool('dinnerLoggedToday') ?? false;
+        if (!dinnerLogged) {
+          await notificationService.showNotification(
+            id: 3,
+            title: "Meal Log Reminder 🥗",
+            body: "Log dinner for accurate macros — takes 20 seconds",
+          );
+        }
+        break;
+
+      case "weekly_task":
+        final nextWeek = week + 1;
+        final nextData = babySizes[nextWeek] ?? babySizes[40]!;
+        if (isOnline) {
+          final message = await openRouter.generateWeeklyNotification(
+            nextWeek: nextWeek,
+            nextFruit: nextData.fruit,
+          );
+          await notificationService.showNotification(
+            id: 4,
+            title: "New Week Ahead! ✨",
+            body: message,
+          );
+        } else {
+          await notificationService.showNotification(
+            id: 4,
+            title: "New Week Ahead! ✨",
+            body: "Week $nextWeek starts tomorrow. Baby will be ${nextData.fruit} sized.",
+          );
+        }
+        break;
+    }
+    return true;
+  });
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,17 +139,30 @@ Future<void> main() async {
   ]);
 
   // Load environment variables
-  try {
-    await dotenv.load(fileName: ".env");
-  } catch (e) {
-    debugPrint("Warning: .env file not found. AI features may not work.");
-  }
+  await dotenv.load(fileName: ".env");
 
   // Initialize Firebase
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Initialize Workmanager
+  await Workmanager().initialize(
+    callbackDispatcher,
+    isInDebugMode: kDebugMode,
+  );
+
+  // Initialize Notification Service
+  final notificationService = NotificationService();
+  await notificationService.initialize();
+  
+  // Schedule or cancel based on settings
+  await notificationService.scheduleReminders();
 
   // Request notification permissions
   try {
+    // We already do this in NotificationService.initialize() for local, 
+    // but keeping FCM request here as well for now.
     await FirebaseMessaging.instance.requestPermission(
       alert: true,
       badge: true,
@@ -57,9 +177,10 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => TrackerProvider()),
+        ChangeNotifierProvider(create: (_) => NutritionProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
-      child: const MammaBuddyApp(),
+      child: const PregaAiApp(),
     ),
   );
 }
@@ -77,7 +198,7 @@ final _router = GoRouter(
     ),
     GoRoute(
       path: '/onboarding',
-      builder: (context, state) => const WelcomeScreen(),
+      builder: (context, state) => const OnboardingScreen(),
     ),
     GoRoute(
       path: '/setup',
@@ -100,6 +221,10 @@ final _router = GoRouter(
       builder: (context, state) => const AppLayoutWrapper(child: ProfileTab()),
     ),
     GoRoute(
+      path: '/partner-join',
+      builder: (context, state) => const PartnerCodeEntryScreen(),
+    ),
+    GoRoute(
       path: '/tracker',
       builder: (context, state) => const MaternalTrackerScreen(),
     ),
@@ -111,45 +236,52 @@ final _router = GoRouter(
       path: '/paywall',
       builder: (context, state) => const PaywallScreen(),
     ),
+    GoRoute(
+      path: '/admin',
+      builder: (context, state) => const AdminDashboardScreen(),
+    ),
   ],
 );
 
-class MammaBuddyApp extends StatelessWidget {
-  const MammaBuddyApp({super.key});
+class PregaAiApp extends StatefulWidget {
+  const PregaAiApp({super.key});
+
+  @override
+  State<PregaAiApp> createState() => _PregaAiAppState();
+}
+
+class _PregaAiAppState extends State<PregaAiApp> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Precache first few weeks and fallback logic
+    _precacheIllustrations();
+  }
+
+  void _precacheIllustrations() {
+    for (var week in babySizes.keys) {
+      final fruit = babySizes[week]!.fruit.toLowerCase().replaceAll(' ', '_');
+      precacheImage(
+        AssetImage('assets/illustrations/$fruit.png'),
+        context,
+      );
+    }
+    // Precache Logo
+    precacheImage(
+      const AssetImage('assets/logo.svg'),
+      context,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
     return MaterialApp.router(
-      title: 'Mamma Buddy',
+      title: 'Prega AI',
       routerConfig: _router,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFE8748A),
-          primary: const Color(0xFFE8748A),
-          secondary: const Color(0xFF2E8B72),
-          surface: Colors.white,
-        ),
-        useMaterial3: true,
-        textTheme: GoogleFonts.plusJakartaSansTextTheme(),
-        scaffoldBackgroundColor: const Color(0xFFFAFBFA),
-      ),
-      darkTheme: ThemeData(
-        brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFE8748A),
-          brightness: Brightness.dark,
-          primary: const Color(0xFFE8748A),
-          secondary: const Color(0xFF2E8B72),
-          surface: const Color(0xFF121212),
-        ),
-        useMaterial3: true,
-        textTheme: GoogleFonts.plusJakartaSansTextTheme(
-          ThemeData.dark().textTheme,
-        ),
-        scaffoldBackgroundColor: const Color(0xFF0F0F1A),
-      ),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
       themeMode: themeProvider.themeMode,
     );
   }
@@ -170,20 +302,30 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _checkAuth() async {
-    await Future.delayed(const Duration(seconds: 2));
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    
+    // Check local onboarding status first
+    final prefs = await SharedPreferences.getInstance();
+    final bool onboarded = prefs.getBool('onboarded') ?? false;
+
+    if (!onboarded) {
+      if (mounted) context.go('/onboarding');
+      return;
+    }
+
+    // Wait for initial load if necessary
+    int retries = 0;
+    while (authProvider.isLoading && retries < 10) {
+      await Future.delayed(const Duration(milliseconds: 500));
+      retries++;
+    }
+
     if (!mounted) return;
     
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
     if (authProvider.firebaseUser == null) {
-      context.go('/onboarding');
+      context.go('/login');
     } else {
-      await authProvider.reloadUser();
-      if (!mounted) return;
-      if (authProvider.userData == null) {
-        context.go('/setup');
-      } else {
-        context.go('/');
-      }
+      context.go('/');
     }
   }
 
@@ -216,6 +358,8 @@ class AppLayoutWrapper extends StatelessWidget {
       builder: (context, auth, _) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
 
+        final isPartner = auth.userData?.isPartnerAccount ?? false;
+
         return Scaffold(
           body: Stack(
             children: [
@@ -231,65 +375,68 @@ class AppLayoutWrapper extends StatelessWidget {
                 child: _buildBgBlob(AppColors.success.withValues(alpha: isDark ? 0.1 : 0.05)),
               ),
               
-              child,
+              SafeArea(
+                bottom: false, // content can go behind bottom nav if it handles padding
+                child: child,
+              ),
               
-              // Custom Bottom Navigation Bar
-              Positioned(
-                bottom: 20,
-                left: 20,
-                right: 20,
-                child: SafeArea(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
+              if (!isPartner)
+                Positioned(
+                  bottom: 20,
+                  left: 20,
+                  right: 20,
+                  child: SafeArea(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkCard : Colors.white,
+                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.05),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildNavItem(context, Icons.home_rounded, '/', location == '/', isDark),
+                          _buildNavItem(context, Icons.restaurant_menu_rounded, '/nutrition', location == '/nutrition', isDark),
+                          const SizedBox(width: 40), // Space for FAB
+                          _buildNavItem(context, Icons.spa_rounded, '/wellness', location == '/wellness', isDark),
+                          _buildNavItem(context, Icons.person_rounded, '/profile', location == '/profile', isDark),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              
+              if (!isPartner && location == '/')
+                Positioned(
+                  bottom: 45,
+                  left: MediaQuery.of(context).size.width / 2 - 28,
+                  child: GestureDetector(
+                    onTap: () => context.push('/chat'),
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF8A7A),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.1),
-                          blurRadius: 20,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildNavItem(context, Icons.home_rounded, '/', location == '/', isDark),
-                        _buildNavItem(context, Icons.restaurant_menu_rounded, '/nutrition', location == '/nutrition', isDark),
-                        const SizedBox(width: 40), // Space for FAB
-                        _buildNavItem(context, Icons.spa_rounded, '/wellness', location == '/wellness', isDark),
-                        _buildNavItem(context, Icons.person_rounded, '/profile', location == '/profile', isDark),
-                      ],
+                            color: const Color(0xFFFF8A7A).withValues(alpha: 0.4),
+                            blurRadius: 15,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(CupertinoIcons.sparkles, color: Colors.white, size: 28),
                     ),
                   ),
                 ),
-              ),
-              
-              // Floating Action Button Center
-              Positioned(
-                bottom: 45,
-                left: MediaQuery.of(context).size.width / 2 - 28,
-                child: GestureDetector(
-                  onTap: () => context.push('/chat'),
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.primaryGradient,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.4),
-                          blurRadius: 15,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 28),
-                  ),
-                ),
-              ),
             ],
           ),
         );
@@ -307,7 +454,7 @@ class AppLayoutWrapper extends StatelessWidget {
           Icon(
             icon,
             color: isActive 
-                ? const Color(0xFFE8748A) 
+                ? const Color(0xFFFF8A7A) 
                 : (isDark ? Colors.white38 : const Color(0xFFB0A8C0)),
             size: 26,
           ),
@@ -317,7 +464,7 @@ class AppLayoutWrapper extends StatelessWidget {
               width: 4,
               height: 4,
               decoration: const BoxDecoration(
-                color: Color(0xFFE8748A),
+                color: Color(0xFFFF8A7A),
                 shape: BoxShape.circle,
               ),
             ),

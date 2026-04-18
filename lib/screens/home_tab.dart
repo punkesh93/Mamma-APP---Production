@@ -1,25 +1,31 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:lottie/lottie.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:mammabuddy/providers/auth_provider.dart';
-import 'package:mammabuddy/core/services/openrouter_service.dart';
-import 'package:mammabuddy/core/services/firestore_service.dart';
-import 'package:mammabuddy/models/user_model.dart';
-import 'package:mammabuddy/core/constants/app_colors.dart';
-import 'package:mammabuddy/core/constants/app_theme.dart';
-import 'package:mammabuddy/core/constants/app_components.dart';
+import 'package:prega_ai/providers/auth_provider.dart';
+import 'package:prega_ai/core/services/openrouter_service.dart';
+import 'package:prega_ai/core/services/firestore_service.dart';
+import 'package:prega_ai/models/user_model.dart';
+import 'package:prega_ai/core/constants/app_colors.dart';
+import 'package:prega_ai/core/constants/app_theme.dart';
+import 'package:prega_ai/core/constants/app_components.dart';
+import 'package:prega_ai/core/widgets/nutrient_progress_bar.dart';
+import 'package:prega_ai/models/meal_model.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:prega_ai/providers/nutrition_provider.dart';
+import 'package:prega_ai/core/services/premium_service.dart';
+import 'package:prega_ai/screens/partner/partner_dashboard_tab.dart';
 
 // ── Design tokens matching the app theme (Legacy mapped to new palette) ───────
 const _rose = AppColors.primary;
 const _sky = AppColors.primaryDark;
-const _sage = AppColors.success;
-const _lavender = AppColors.warning;
 const _mauve = AppColors.textSecondary;
 const _cream = AppColors.background;
 
@@ -36,32 +42,26 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
   bool _isLoggingMeal = false;
   String? _activeWellness;
   final TextEditingController _mealController = TextEditingController();
+  
+  // Wellness and Tips state (using detailed definitions below)
 
   final OpenRouterService _aiService = OpenRouterService();
+  final PremiumService _premiumService = PremiumService();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool _speechEnabled = false;
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
     super.initState();
     _requestNotificationPermission();
+    _initSpeech();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadPersonalizedTips();
     });
   }
 
-  Future<void> _requestNotificationPermission() async {
-    try {
-      await FirebaseMessaging.instance.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-    } catch (e) {
-      debugPrint("Error requesting notification permissions: $e");
-    }
-  }
-
-
-  Future<void> _handleAnalyzeAndLog(String mealText) async {
+  Future<void> _handleAiMealLog(String mealText) async {
     if (mealText.trim().isEmpty || _isLoggingMeal) return;
 
     final auth = Provider.of<AuthProvider>(context, listen: false);
@@ -71,22 +71,22 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
     setState(() => _isLoggingMeal = true);
 
     try {
-      // ── Task 1: Usage Limiter ──
-      final bool isPremium = user.isPremium ?? false;
-      final int usageCount = user.aiUsageCount ?? 0;
+      // ── Gating: Daily Limit ──
+      final bool isPremium = _premiumService.isPremium(user);
+      final bool canUseAi = _premiumService.canUseAi(user);
 
-      if (!isPremium && usageCount >= 5) {
+      if (!canUseAi) {
         if (mounted) {
           context.push('/paywall');
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Free trial limit reached. Upgrade to continue using AI features! 🌸')),
+            const SnackBar(content: Text('Daily AI limit reached. Upgrade to Premium for unlimited logging! 🌸')),
           );
         }
         return;
       }
 
       // ── Task 2: Connect AI Brain ──
-      final macros = await _aiService.extractMacrosFromMeal(mealText);
+      final macros = await _aiService.estimateMacrosFromInput(text: mealText);
       if (!context.mounted) return;
 
       // Increment usage count for free users
@@ -101,10 +101,12 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
           .collection('meals')
           .add({
         'mealText': mealText,
-        'calories': macros['calories'],
+        'calories': macros['kcal'],
         'protein': macros['protein'],
         'carbs': macros['carbs'],
-        'fats': macros['fats'],
+        'fat': macros['fat'],
+        'iron': macros['iron'],
+        'calcium': macros['calcium'],
         'timestamp': FieldValue.serverTimestamp(),
       });
 
@@ -135,82 +137,296 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
     }
   }
 
+  void _initSpeech() async {
+    _speechEnabled = await _speech.initialize();
+    if (mounted) setState(() {});
+  }
+
   void _showLogMealBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40, height: 4,
+              margin: const EdgeInsets.only(bottom: 24),
+              decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
+            ),
+            Text('Log Your Meal 🥗', style: GoogleFonts.dmSerifDisplay(fontSize: 24)),
+            const SizedBox(height: 8),
+            Text('How would you like to log?', style: GoogleFonts.plusJakartaSans(color: Colors.grey)),
+            const SizedBox(height: 32),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _buildLogOption(
+                  icon: CupertinoIcons.keyboard,
+                  label: 'Type Food',
+                  color: AppColors.roseAccent,
+                  onTap: () {
+                    Navigator.pop(context);
+                    _showTextInputSheet();
+                  },
+                ),
+                _buildLogOption(
+                  icon: CupertinoIcons.camera,
+                  label: 'Take Photo',
+                  color: AppColors.teal,
+                  onTap: () {
+                    Navigator.pop(context);
+                    _handleImageLog();
+                  },
+                ),
+                _buildLogOption(
+                  icon: CupertinoIcons.mic,
+                  label: 'Voice Note',
+                  color: AppColors.amber,
+                  onTap: () {
+                    Navigator.pop(context);
+                    _showVoiceInputSheet();
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLogOption({required IconData icon, required String label, required Color color, required VoidCallback onTap}) {
+    return Column(
+      children: [
+        GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 72, height: 72,
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
+            child: Icon(icon, color: color, size: 30),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.bold)),
+      ],
+    );
+  }
+
+  void _showTextInputSheet() {
+    _mealController.clear();
+    _showLogDialog(
+      title: 'What did you eat?',
+      child: TextField(
+        controller: _mealController,
+        maxLines: 4,
+        autofocus: true,
+        decoration: InputDecoration(
+          hintText: 'Describe your meal...',
+          filled: true,
+          fillColor: Colors.grey.withValues(alpha: 0.05),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+        ),
+      ),
+      onConfirm: () => _analyzeMeal(text: _mealController.text),
+    );
+  }
+
+  void _showVoiceInputSheet() async {
+    String voiceText = '';
+    _showLogDialog(
+      title: 'Listening...',
+      child: StatefulBuilder(
+        builder: (context, setDialogState) {
+          return Column(
+            children: [
+              const SizedBox(height: 20),
+              Lottie.network(
+                'https://assets2.lottiefiles.com/packages/lf20_m6a5t1sc.json',
+                height: 100,
+                errorBuilder: (context, e, s) => const Icon(Icons.mic, size: 60, color: AppColors.roseAccent),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                voiceText.isEmpty ? "Speak now..." : voiceText,
+                style: GoogleFonts.plusJakartaSans(fontStyle: FontStyle.italic),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              AppPrimaryButton(
+                text: 'Done',
+                onPressed: () => Navigator.pop(context, voiceText),
+              ),
+            ],
+          );
+        },
+      ),
+      onConfirm: () {}, // Handled by result
+    );
+    
+    // Start listening
+    if (_speechEnabled) {
+      _speech.listen(onResult: (val) => voiceText = val.recognizedWords);
+    }
+  }
+
+  Future<void> _handleImageLog() async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final user = auth.userData;
+    
+    // ── Gating: Premium Feature ──
+    if (user != null && !_premiumService.isPremium(user)) {
+      context.push('/paywall');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('AI Photo Logging is a Premium feature. Upgrade to unlock! 📸')),
+      );
+      return;
+    }
+
+    final XFile? image = await _picker.pickImage(source: ImageSource.camera, imageQuality: 50);
+    if (image == null) return;
+    
+    final bytes = await image.readAsBytes();
+    final base64 = base64Encode(bytes);
+    _analyzeMeal(base64Image: base64);
+  }
+
+  void _analyzeMeal({String? text, String? base64Image}) async {
+    // Show loading overlay
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator(color: AppColors.roseAccent)),
+    );
+
+    try {
+      final results = await _aiService.estimateMacrosFromInput(text: text, base64Image: base64Image);
+      if (!mounted) return;
+      Navigator.pop(context); // Pop loading
+
+      _showConfirmationSheet(results, text ?? "Photo Meal");
+    } catch (e) {
+      if (mounted) Navigator.pop(context);
+    }
+  }
+
+  void _showConfirmationSheet(Map<String, int> values, String mealName) {
+    final kcalCtrl = TextEditingController(text: values['kcal'].toString());
+    final proteinCtrl = TextEditingController(text: values['protein'].toString());
+    final carbsCtrl = TextEditingController(text: values['carbs'].toString());
+    final fatCtrl = TextEditingController(text: values['fat'].toString());
+    final ironCtrl = TextEditingController(text: values['iron'].toString());
+    final calciumCtrl = TextEditingController(text: values['calcium'].toString());
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          decoration: BoxDecoration(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0), // Task 1: 16px padding
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      builder: (context) => Container(
+        padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
+        decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(32))),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Confirm Nutrition 🥗', style: GoogleFonts.dmSerifDisplay(fontSize: 22)),
+            const SizedBox(height: 16),
+            Row(
               children: [
-                const SizedBox(height: 8),
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Log Your Meal 🍝',
-                  style: GoogleFonts.dmSerifDisplay(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Describe what you ate, and MammaAI will calculate the nutrition.',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
-                    color: Colors.grey,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                TextField(
-                  controller: _mealController,
-                  maxLines: 3,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    hintText: 'e.g., Two scrambled eggs, one avocado, and whole wheat toast...',
-                    filled: true,
-                    fillColor: Colors.grey.withValues(alpha: 0.05),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                AppPrimaryButton(
-                  text: 'Analyze & Log',
-                  isLoading: _isLoggingMeal, // Use the state to show spinner
-                  onPressed: () {
-                    final text = _mealController.text;
-                    _handleAnalyzeAndLog(text);
-                    // Close the sheet via handler on success/error
-                  },
-                ),
-                const SizedBox(height: 16),
+                Expanded(child: _buildEditField('Kcal', kcalCtrl)),
+                const SizedBox(width: 12),
+                Expanded(child: _buildEditField('Protein (g)', proteinCtrl)),
               ],
             ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: _buildEditField('Carbs (g)', carbsCtrl)),
+                const SizedBox(width: 12),
+                Expanded(child: _buildEditField('Fat (g)', fatCtrl)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: _buildEditField('Iron (mg)', ironCtrl)),
+                const SizedBox(width: 12),
+                Expanded(child: _buildEditField('Calcium (mg)', calciumCtrl)),
+              ],
+            ),
+            const SizedBox(height: 24),
+            AppPrimaryButton(
+              text: 'Save Meal',
+              onPressed: () {
+                final meal = LoggedMeal(
+                  id: DateTime.now().millisecondsSinceEpoch.toString(),
+                  name: mealName,
+                  timestamp: DateTime.now(),
+                  calories: int.tryParse(kcalCtrl.text) ?? 0,
+                  protein: int.tryParse(proteinCtrl.text) ?? 0,
+                  carbs: int.tryParse(carbsCtrl.text) ?? 0,
+                  fat: int.tryParse(fatCtrl.text) ?? 0,
+                  iron: int.tryParse(ironCtrl.text) ?? 0,
+                  calcium: int.tryParse(calciumCtrl.text) ?? 0,
+                );
+                
+                final auth = Provider.of<AuthProvider>(context, listen: false);
+                Provider.of<NutritionProvider>(context, listen: false).logMeal(auth.userData!.uid, meal);
+                
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Meal logged! 🍖'), backgroundColor: Colors.green));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEditField(String label, TextEditingController ctrl) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 11, color: Colors.grey)),
+        const SizedBox(height: 4),
+        TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: Colors.grey.withValues(alpha: 0.05),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
           ),
+        ),
+      ],
+    );
+  }
+
+  void _showLogDialog({required String title, required Widget child, required VoidCallback onConfirm}) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
+        decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, borderRadius: const BorderRadius.vertical(top: Radius.circular(32))),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, style: GoogleFonts.dmSerifDisplay(fontSize: 22)),
+            const SizedBox(height: 20),
+            child,
+            const SizedBox(height: 20),
+            if (child is TextField) AppPrimaryButton(text: 'Analyze', onPressed: onConfirm),
+          ],
         ),
       ),
     );
@@ -228,6 +444,84 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
   // ── Personalized Tips ───────────────────────────────────────────────────────
   String? _personalizedTips;
   bool _isLoadingTips = false;
+
+  // ── Fruit Size Helper ──────────────────────────────────────────────────────
+  String _getFruitForWeek(int week) {
+    if (week < 4) return 'Poppy seed';
+    const fruits = {
+      4: 'Poppy seed', 5: 'Sesame seed', 6: 'Lentil', 7: 'Blueberry',
+      8: 'Raspberry', 9: 'Grape', 10: 'Kumquat', 11: 'Lime',
+      12: 'Plum', 13: 'Kiwi', 14: 'Lemon', 15: 'Apple',
+      16: 'Avocado', 17: 'Pear', 18: 'Pomegranate', 19: 'Mango',
+      20: 'Banana', 21: 'Carrot', 22: 'Papaya', 23: 'Grapefruit',
+      24: 'Eggplant', 25: 'Zucchini', 26: 'Acorn squash', 27: 'Cauliflower',
+      28: 'Eggplant', 29: 'Butternut squash', 30: 'Cabbage', 31: 'Coconut',
+      32: 'Cantaloupe', 33: 'Pineapple', 34: 'Cantaloupe', 35: 'Honeydew',
+      36: 'Romaine lettuce', 37: 'Swiss chard', 38: 'Leek', 39: 'Watermelon',
+      40: 'Pumpkin',
+    };
+    return fruits[week] ?? 'Pumpkin';
+  }
+
+  Widget _buildBabyBanner(int week, bool isDark) {
+    return RepaintBoundary(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: isDark 
+              ? [AppColors.roseTintBg, AppColors.roseTintBg.withValues(alpha: 0.8)]
+              : [const Color(0xFFFFE5E9), const Color(0xFFFFF0F3)],
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.roseAccent.withValues(alpha: 0.1)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.roseAccent.withValues(alpha: 0.2) : Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Image.asset(
+                'assets/illustrations/${_getFruitForWeek(week).toLowerCase().replaceAll(' ', '_')}.png',
+                width: 48,
+                height: 48,
+                errorBuilder: (context, error, stackTrace) => const Text('👶', style: TextStyle(fontSize: 24)),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Week $week',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      color: isDark ? AppColors.roseTintFg : AppColors.roseAccent,
+                    ),
+                  ),
+                  Text(
+                    'Your baby is the size of a ${_getFruitForWeek(week)}',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                      color: isDark ? AppColors.roseTintFg : Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _loadPersonalizedTips() async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
@@ -268,7 +562,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
     final motherAccount = await service.getUserByEmail(user.partnerEmail!);
     if (!context.mounted) return;
     if (motherAccount != null) {
-      await service.linkPartnerAccount(user.uid, user.partnerEmail!, motherAccount.uid);
+      await service.linkPartnerAccount(user.uid, motherAccount.uid);
       if (!context.mounted) return;
       await auth.reloadUser();
     }
@@ -291,15 +585,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
       }
       
       if (user.partnerId != null) {
-        return StreamBuilder<UserModel?>(
-          stream: FirestoreService().streamUser(user.partnerId!),
-          builder: (context, snapshot) {
-            if (!snapshot.hasData || snapshot.data == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            return _buildDashboard(user, partnerData: snapshot.data!);
-          },
-        );
+        return const PartnerDashboardTab();
       } else {
         return Scaffold(
           body: Center(
@@ -335,20 +621,34 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
           Positioned(
             top: -100,
             right: -50,
-            child: _buildBgBlob(const Color(0xFFE8748A).withValues(alpha: isDark ? 0.08 : 0.05)),
+            child: _buildBgBlob(AppColors.accent.withValues(alpha: isDark ? 0.08 : 0.05)),
           ),
           Positioned(
             bottom: 100,
             left: -50,
-            child: _buildBgBlob(const Color(0xFF2E8B72).withValues(alpha: isDark ? 0.08 : 0.05)),
+            child: _buildBgBlob(AppColors.primary.withValues(alpha: isDark ? 0.08 : 0.05)),
           ),
 
-          SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
+          RefreshIndicator(
+            onRefresh: () async {
+              await context.read<AuthProvider>().reloadUser();
+              await context.read<NutritionProvider>().fetchTodayMeals(currentUser.uid);
+              HapticFeedback.mediumImpact();
+            },
+            color: AppColors.primary,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _buildBabyBanner(displayUser.currentWeek, isDark),
                 _buildUsageBanner(currentUser),
+                
+                // ── Maternal Monitoring (New Action Card) ───────────────────
+                if (currentUser.isPartnerAccount != true)
+                  _buildMaternalActions(currentUser, isDark),
+                
                 // ── Daily Score (Top) ────────────────────────────────────
                 AppCard(
                   child: Row(
@@ -423,57 +723,32 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
               ],
             ),
           ),
+        ),
 
-          // ── Log Meal Floating Button ───────────────────────────────────
-          Positioned(
-            bottom: 100,
-            left: 20,
-            right: 20,
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: AppPrimaryButton(
-                    text: 'Log Meal',
-                    icon: CupertinoIcons.plus,
-                    isFloating: true,
-                    onPressed: _showLogMealBottomSheet,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  decoration: BoxDecoration(
-                    color: _lavender,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _lavender.withValues(alpha: 0.3),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: IconButton(
-                    icon: const Icon(CupertinoIcons.chat_bubble_2_fill, color: Colors.white),
-                    onPressed: () => context.push('/chat'),
-                    padding: const EdgeInsets.all(16),
-                  ),
-                ),
-              ],
+          // ── Log Meal Button (Full Width) ───────────────────────────────────
+          if (currentUser.isPartnerAccount != true)
+            Positioned(
+              bottom: 100,
+              left: 20,
+              right: 20,
+              child: AppPrimaryButton(
+                text: 'Log Meal',
+                icon: CupertinoIcons.plus,
+                isFloating: true,
+                onPressed: _showLogMealBottomSheet,
+              ),
             ),
-          ),
 
           if (_activeWellness != null) _buildWellnessModal(isDark),
         ],
       ),
     );
   }
-
   Widget _buildUsageBanner(UserModel user) {
-    final bool isPremium = user.isPremium ?? false;
-    final int usageCount = user.aiUsageCount ?? 0;
+    final isPremium = user.isPremium ?? false;
+    final bool canUseAi = _premiumService.canUseAi(user);
 
-    if (isPremium || usageCount < 5) return const SizedBox.shrink();
+    if (isPremium || canUseAi) return const SizedBox.shrink();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -489,7 +764,7 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Free AI Trial Expired. Upgrade to Premium to restore limits.',
+              'Daily AI limit reached. Upgrade to Premium for unlimited AI insights.',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 12,
                 color: _rose,
@@ -586,21 +861,40 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    MarkdownBody(
-                      data: _personalizedTips ?? "We couldn't load your tips right now. Please try again later.",
-                      styleSheet: MarkdownStyleSheet(
-                        p: GoogleFonts.plusJakartaSans(fontSize: 14, color: isDark ? Colors.white : Theme.of(context).colorScheme.onSurface, height: 1.5),
-                        listBullet: TextStyle(color: _rose),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                    ...(_personalizedTips ?? "").split('\n').where((s) => s.trim().isNotEmpty).toList().asMap().entries.map((entry) {
+                      final i = entry.key;
+                      final text = entry.value.replaceFirst(RegExp(r'^(Tip \d+: |- )'), '');
+                      final dotColors = [AppColors.roseAccent, AppColors.teal, AppColors.amber];
+                      final color = dotColors[i % dotColors.length];
+                      
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              margin: const EdgeInsets.only(top: 6, right: 12),
+                              width: 8, height: 8,
+                              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                            ),
+                            Expanded(
+                              child: Text(
+                                text,
+                                style: GoogleFonts.plusJakartaSans(fontSize: 14, color: isDark ? AppColors.textPremium : Colors.black87, height: 1.5),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 8),
                     Divider(color: isDark ? Colors.white12 : null),
                     const SizedBox(height: 8),
                     Text(
                       'Content for informational purposes only; consult your healthcare provider for medical concerns.',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 10,
-                        color: isDark ? Colors.white38 : Colors.grey.shade500,
+                        color: isDark ? AppColors.textPremium.withValues(alpha: 0.3) : Colors.grey.shade500,
                         fontStyle: FontStyle.italic,
                       ),
                       textAlign: TextAlign.center,
@@ -615,20 +909,24 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
 
 
   Widget _buildNutritionSection(UserModel user, bool isDark) {
-    final protein = user.achievedToday?.protein ?? 0;
-    final iron = user.achievedToday?.iron ?? 0;
-    final calcium = user.achievedToday?.calcium ?? 0;
-    final water = user.achievedToday?.water ?? 0;
+    final nutrition = Provider.of<NutritionProvider>(context);
+    final stats = nutrition.todayTotal;
+    
+    final protein = stats.protein;
+    final carbs = stats.carbs;
+    final fat = stats.fat;
     final proteinGoal = user.dailyGoals?.protein ?? 75;
-    final ironGoal = 27;
-    final calciumGoal = user.dailyGoals?.calcium ?? 1000;
+    final carbsGoal = user.dailyGoals?.carbs ?? 275;
+    final fatGoal = user.dailyGoals?.fat ?? 70;
+
+    final isEmpty = nutrition.todayMeals.isEmpty;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.05) : Theme.of(context).colorScheme.surface,
+        color: isDark ? AppColors.darkCard : Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _sage.withValues(alpha: isDark ? 0.2 : 0.1)),
+        border: Border.all(color: AppColors.roseAccent.withValues(alpha: isDark ? 0.2 : 0.1)),
         boxShadow: isDark ? [] : [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Column(
@@ -639,78 +937,92 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
             children: [
               Row(
                 children: [
-                  const Icon(CupertinoIcons.cart_fill, color: _sage, size: 18),
+                  const Icon(CupertinoIcons.chart_bar_alt_fill, color: AppColors.teal, size: 18),
                   const SizedBox(width: 8),
-                  Text("Today's Nutrition 🥗", style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w700, color: isDark ? Colors.white : Theme.of(context).colorScheme.onSurface)),
+                  Text("Today's Nutrition 🥗", style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w700, color: isDark ? AppColors.textPremium : Theme.of(context).colorScheme.onSurface)),
                 ],
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: _sage.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                child: Text('AI tracked', style: GoogleFonts.plusJakartaSans(fontSize: 10, color: _sage, fontWeight: FontWeight.w600)),
+                decoration: BoxDecoration(color: AppColors.teal.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                child: Text('AI tracked', style: GoogleFonts.plusJakartaSans(fontSize: 10, color: AppColors.teal, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          _buildNutrientBar('Protein', protein, proteinGoal, 'g', _rose, isDark),
-          const SizedBox(height: 8),
-          _buildNutrientBar('Iron', iron, ironGoal, 'mg', _sky, isDark),
-          const SizedBox(height: 8),
-          _buildNutrientBar('Calcium', calcium, calciumGoal, 'mg', _lavender, isDark),
-          const SizedBox(height: 16),
-          Row(
-            children: List.generate(8, (i) => Expanded(
-              child: Container(
-                height: 24,
-                margin: EdgeInsets.only(right: i < 7 ? 4 : 0),
-                decoration: BoxDecoration(
-                  color: i < water ? _sky : (isDark ? Colors.white12 : Colors.transparent),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: _sky.withValues(alpha: 0.3)),
-                ),
+          if (isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40, height: 40,
+                    decoration: BoxDecoration(color: AppColors.teal.withValues(alpha: 0.1), shape: BoxShape.circle),
+                    child: const Icon(CupertinoIcons.info_circle, color: AppColors.teal, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Log your first meal to start tracking! 🌸',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 13, color: isDark ? AppColors.textPremium.withValues(alpha: 0.7) : Colors.black54, fontStyle: FontStyle.italic),
+                    ),
+                  ),
+                ],
               ),
-            )),
+            )
+          else ...[
+            NutrientProgressBar(label: 'Protein', current: protein, goal: proteinGoal, unit: 'g', color: AppColors.primary, isDark: isDark, isLoading: nutrition.isLoading),
+            const SizedBox(height: 12),
+            NutrientProgressBar(label: 'Carbs', current: carbs, goal: carbsGoal, unit: 'g', color: AppColors.amber, isDark: isDark, isLoading: nutrition.isLoading),
+            const SizedBox(height: 12),
+            NutrientProgressBar(label: 'Fat', current: fat, goal: fatGoal, unit: 'g', color: AppColors.teal, isDark: isDark, isLoading: nutrition.isLoading),
+          ],
+          const SizedBox(height: 20),
+          // Water section
+          GestureDetector(
+            onTap: () {
+              final currentWater = user.achievedToday?.water ?? 0;
+              if (currentWater < 8) {
+                context.read<AuthProvider>().logWater(currentWater + 1);
+                HapticFeedback.lightImpact();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('You have reached your 8 glass goal! 💧')),
+                );
+              }
+            },
+            child: RepaintBoundary(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(8, (i) => Expanded(
+                  child: Icon(
+                    i < (user.achievedToday?.water ?? 0) ? CupertinoIcons.drop_fill : CupertinoIcons.drop,
+                    color: i < (user.achievedToday?.water ?? 0) ? AppColors.teal : (isDark ? Colors.white24 : Colors.grey.shade300),
+                    size: 24,
+                  ),
+                )),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Water', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: isDark ? Colors.white60 : _mauve)),
-              Text('$water/8 💧', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: _sky)),
+              Text('Water Intake', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: isDark ? AppColors.textPremium.withValues(alpha: 0.6) : _mauve)),
+              TweenAnimationBuilder<int>(
+                tween: IntTween(begin: 0, end: user.achievedToday?.water ?? 0),
+                duration: const Duration(milliseconds: 500),
+                builder: (context, value, child) => Text(
+                  '$value/8 💧', 
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.teal)
+                ),
+              ),
             ],
           ),
         ],
       ),
     );
   }
-
-  Widget _buildNutrientBar(String label, int current, int goal, String unit, Color color, bool isDark) {
-    final progress = (current / goal).clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 12, color: isDark ? Colors.white60 : _mauve)),
-            Text('$current$unit / $goal$unit', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Theme.of(context).colorScheme.onSurface)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 8,
-            backgroundColor: color.withValues(alpha: isDark ? 0.2 : 0.15),
-            valueColor: AlwaysStoppedAnimation(color),
-          ),
-        ),
-      ],
-    );
-  }
-
-
   Widget _buildWellnessGrid(bool isDark) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -731,14 +1043,19 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
             ],
           ),
           const SizedBox(height: 16),
-          GridView.count(
-            crossAxisCount: 2,
+          GridView.builder(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.5,
+            ),
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.5,
-            children: _wellnessActivities.map((act) => _buildWellnessButton(act, isDark)).toList(),
+            itemCount: _wellnessActivities.length,
+            itemBuilder: (context, index) {
+              return _buildWellnessButton(_wellnessActivities[index], isDark);
+            },
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -1063,4 +1380,136 @@ class _HomeTabState extends State<HomeTab> with SingleTickerProviderStateMixin {
     _mealController.dispose();
     super.dispose();
   }
+
+  Widget _buildMaternalActions(UserModel user, bool isDark) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('My Journey Today', style: GoogleFonts.dmSerifDisplay(fontSize: 20)),
+              const Icon(Icons.favorite, color: _rose, size: 20),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionTile(
+                  icon: Icons.child_care,
+                  label: 'Log Kick',
+                  value: '${user.kicksToday} kicks',
+                  color: Colors.blue,
+                  onTap: () {
+                    context.read<AuthProvider>().logKick();
+                    HapticFeedback.lightImpact();
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildActionTile(
+                  icon: Icons.emoji_emotions,
+                  label: 'My Mood',
+                  value: user.mood ?? 'Set Mood',
+                  color: Colors.orange,
+                  onTap: () => _showMoodPicker(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionTile({required IconData icon, required String label, required String value, required Color color, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 24),
+            const SizedBox(height: 8),
+            Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+            TweenAnimationBuilder<int>(
+              tween: IntTween(begin: 0, end: int.tryParse(value.split(' ')[0]) ?? 0),
+              duration: const Duration(milliseconds: 500),
+              builder: (context, val, child) => Text(
+                label == 'Log Kick' ? '$val kicks' : value,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14, 
+                  fontWeight: FontWeight.bold, 
+                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showMoodPicker() {
+    final moods = [
+      {'label': 'Happy', 'emoji': '😊'},
+      {'label': 'Tired', 'emoji': '😴'},
+      {'label': 'Excited', 'emoji': '🤩'},
+      {'label': 'Calm', 'emoji': '😌'},
+      {'label': 'Nauseous', 'emoji': '🤢'},
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('How are you feeling?', style: GoogleFonts.dmSerifDisplay(fontSize: 22)),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: moods.map((m) => GestureDetector(
+                onTap: () {
+                  context.read<AuthProvider>().updateMood(m['label']!);
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Mood updated to ${m['label']}!')));
+                },
+                child: Column(
+                  children: [
+                    Text(m['emoji']!, style: const TextStyle(fontSize: 32)),
+                    const SizedBox(height: 8),
+                    Text(m['label']!, style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                  ],
+                ),
+              )).toList(),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+  Future<void> _requestNotificationPermission() async {
+    try {
+      await FirebaseMessaging.instance.requestPermission();
+    } catch (e) {
+      debugPrint("Error requesting notification permission: $e");
+    }
+  }
+
 }

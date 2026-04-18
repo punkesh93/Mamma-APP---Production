@@ -1,0 +1,26 @@
+﻿Analyzing MammaBuddyFlutter...                                  
+
+   info - Don't invoke 'print' in production code - fix.dart:63:3 - avoid_print
+   info - Don't invoke 'print' in production code - fix_icons.dart:59:3 - avoid_print
+warning - Unused import: 'package:timezone/timezone.dart' - lib\core\services\notification_service.dart:2:8 - unused_import
+warning - Unused import: '../constants/app_colors.dart' - lib\core\widgets\nutrient_progress_bar.dart:4:8 - unused_import
+warning - Unused import: 'package:prega_ai/core/services/firestore_service.dart' - lib\main.dart:37:8 - unused_import
+   info - The type of the right operand ('ConnectivityResult') isn't a subtype or a supertype of the left operand ('List<ConnectivityResult>') - lib\main.dart:60:35 - unrelated_type_equality_checks
+   info - 'isInDebugMode' is deprecated and shouldn't be used. Use WorkmanagerDebug handlers instead. This parameter has no effect - lib\main.dart:154:5 - deprecated_member_use
+warning - Unused import: 'package:prega_ai/models/user_model.dart' - lib\screens\chat\ai_chat_screen.dart:8:8 - unused_import
+warning - The declaration '_handleAiMealLog' isn't referenced - lib\screens\home_tab.dart:63:16 - unused_element
+  error - The method 'base64Encode' isn't defined for the type '_HomeTabState' - lib\screens\home_tab.dart:296:20 - undefined_method
+  error - The method 'fetchUserData' isn't defined for the type 'AuthProvider' - lib\screens\home_tab.dart:633:50 - undefined_method
+   info - Don't use 'BuildContext's across async gaps - lib\screens\home_tab.dart:634:21 - use_build_context_synchronously
+warning - The '!' will have no effect because the receiver can't be null - lib\screens\home_tab.dart:634:86 - unnecessary_non_null_assertion
+warning - The value of the field '_firestoreService' isn't used - lib\screens\nutrition_tab.dart:26:26 - unused_field
+warning - The value of the field '_speechEnabled' isn't used - lib\screens\nutrition_tab.dart:47:8 - unused_field
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\nutrition_tab.dart:134:13 - use_build_context_synchronously
+warning - The declaration '_buildDailyStats' isn't referenced - lib\screens\nutrition_tab.dart:516:10 - unused_element
+   info - The import of 'package:flutter/cupertino.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart' - lib\screens\onboarding_screen.dart:2:8 - unnecessary_import
+warning - Unused import: 'package:prega_ai/core/constants/app_colors.dart' - lib\screens\partner\partner_dashboard_tab.dart:8:8 - unused_import
+warning - The declaration '_getBabyImage' isn't referenced - lib\screens\partner\partner_dashboard_tab.dart:71:10 - unused_element
+warning - The value of the local variable 'months' isn't used - lib\screens\paywall_screen.dart:69:13 - unused_local_variable
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\setup_screen.dart:292:9 - deprecated_member_use
+warning - The asset directory 'assets/illustrations/' doesn't exist - pubspec.yaml:57:7 - asset_directory_does_not_exist
+

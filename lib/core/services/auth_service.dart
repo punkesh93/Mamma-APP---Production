@@ -1,11 +1,20 @@
+import 'dart:async';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn(serverClientId: '733225462613-4l9qjslf6i2q2us6oj8h7lh7otdnsjj2.apps.googleusercontent.com');
+
+  AuthService() {
+    // Explicitly set persistence to LOCAL for session retention (Automatic on mobile)
+    if (kIsWeb) {
+      _auth.setPersistence(Persistence.LOCAL);
+    }
+  }
 
 
 
@@ -52,11 +61,14 @@ class AuthService {
         return await _auth.signInWithCredential(credential);
       }
     } catch (e, stack) {
+      if (e is PlatformException && e.code == '10') {
+        throw 'Google Sign-In not configured, use email';
+      }
       debugPrint('══════════════════════════════════════════════');
       debugPrint('❌ Google Sign-In FATAL: $e');
       debugPrint('📍 Stack: $stack');
       debugPrint('══════════════════════════════════════════════');
-      throw Exception('Google Sign-In failed: $e');
+      throw 'Google Sign-In failed: $e';
     }
   }
 
@@ -69,9 +81,12 @@ class AuthService {
       return await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
-      );
+      ).timeout(const Duration(seconds: 10));
     } catch (e) {
-      throw Exception('Email Sign-In failed: $e');
+      if (e is TimeoutException) {
+        throw 'Connection timeout. Please try again.';
+      }
+      throw 'Email Sign-In failed: $e';
     }
   }
 

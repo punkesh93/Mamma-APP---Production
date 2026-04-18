@@ -1,58 +1,18 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:prega_ai/core/constants/app_colors.dart';
+import 'package:prega_ai/models/user_model.dart';
+import 'package:prega_ai/providers/auth_provider.dart';
+import 'package:prega_ai/core/services/openrouter_service.dart';
+import 'package:prega_ai/core/services/firestore_service.dart';
+import 'package:prega_ai/models/meal_model.dart';
+import 'package:prega_ai/providers/nutrition_provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
-import 'package:mammabuddy/providers/auth_provider.dart';
-import 'package:mammabuddy/core/services/openrouter_service.dart';
-import 'package:mammabuddy/models/user_model.dart';
-import 'package:mammabuddy/core/services/firestore_service.dart';
 import 'package:go_router/go_router.dart';
-import 'dart:convert';
-
-class LoggedMeal {
-  final String id;
-  final String name;
-  final DateTime timestamp;
-  final int? calories;
-  final int? protein;
-  final int? iron;
-  final int? calcium;
-
-  LoggedMeal({
-    required this.id,
-    required this.name,
-    required this.timestamp,
-    this.calories,
-    this.protein,
-    this.iron,
-    this.calcium,
-  });
-
-  factory LoggedMeal.fromJson(Map<String, dynamic> json) {
-    return LoggedMeal(
-      id: json['id'] ?? '',
-      name: json['name'] ?? '',
-      timestamp: DateTime.tryParse(json['timestamp'] ?? '') ?? DateTime.now(),
-      calories: json['calories'],
-      protein: json['protein'],
-      iron: json['iron'],
-      calcium: json['calcium'],
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'timestamp': timestamp.toIso8601String(),
-      'calories': calories,
-      'protein': protein,
-      'iron': iron,
-      'calcium': calcium,
-    };
-  }
-}
+import '../core/widgets/nutrient_progress_bar.dart';
 
 class NutritionTab extends StatefulWidget {
   const NutritionTab({super.key});
@@ -62,10 +22,18 @@ class NutritionTab extends StatefulWidget {
 }
 
 class _NutritionTabState extends State<NutritionTab> {
-  bool _isRequestingPlan = false;
-  String? _aiMealPlan;
   final OpenRouterService _aiService = OpenRouterService();
   final FirestoreService _firestoreService = FirestoreService();
+  
+  // Colors for styling
+  final Color _sky = const Color(0xFF2A7A90);
+  final Color _sage = const Color(0xFF2E8B72);
+  final Color _rose = const Color(0xFFE27396);
+  final Color _lavender = const Color(0xFF9480B3);
+  final Color _ink = const Color(0xFF0F172A);
+
+  String? _aiMealPlan;
+  bool _isRequestingPlan = false;
 
   // Meal logging
   final TextEditingController _mealController = TextEditingController();
@@ -78,13 +46,6 @@ class _NutritionTabState extends State<NutritionTab> {
   final stt.SpeechToText _speech = stt.SpeechToText();
   bool _speechEnabled = false;
 
-  // Design Tokens
-  final Color _sage = const Color(0xFF2E8B72);
-  final Color _sky = const Color(0xFF2A7A90);
-  final Color _lavender = const Color(0xFF6B4B9A);
-  final Color _ink = const Color(0xFF1A1A3E);
-  final Color _rose = const Color(0xFFE8748A);
-
   @override
   void initState() {
     super.initState();
@@ -92,59 +53,40 @@ class _NutritionTabState extends State<NutritionTab> {
     _loadTodayMeals();
   }
 
-  @override
-  void dispose() {
-    _mealController.dispose();
-    _speech.cancel();
-    super.dispose();
-  }
-
-  Future<void> _initSpeech() async {
-    try {
-      _speechEnabled = await _speech.initialize();
-      setState(() {});
-    } catch (e) {
-      _speechEnabled = false;
-    }
-  }
-
   Future<void> _loadTodayMeals() async {
     final user = context.read<AuthProvider>().userData;
-    if (user == null) return;
-
-    try {
-      final meals = await _firestoreService.getTodayMeals(user.uid);
-      if (!context.mounted) return;
-      setState(() {
-        _todayMeals = (meals as List).map((m) => LoggedMeal.fromJson(m as Map<String, dynamic>)).toList();
-      });
-    } catch (e) {
-      // Handle error silently
+    if (user != null) {
+      final nutritionProvider = context.read<NutritionProvider>();
+      await nutritionProvider.fetchTodayMeals(user.uid);
+      if (mounted) {
+        setState(() {
+          _todayMeals = nutritionProvider.todayMeals;
+        });
+      }
     }
   }
 
-  Future<void> _startListening() async {
-    if (!_speechEnabled) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Voice input not available on this device')),
-      );
-      return;
-    }
-    await _speech.listen(
-      onResult: (result) => setState(() {
+  void _initSpeech() async {
+    _speechEnabled = await _speech.initialize();
+    if (mounted) setState(() {});
+  }
+
+  void _startListening() async {
+    await _speech.listen(onResult: (result) {
+      setState(() {
         _mealController.text = result.recognizedWords;
-      }),
-    );
+      });
+    });
     setState(() => _isListening = true);
   }
 
-  Future<void> _stopListening() async {
+  void _stopListening() async {
     await _speech.stop();
     setState(() => _isListening = false);
   }
 
   Future<void> _logMeal() async {
-    if (_mealController.text.trim().isEmpty || _isLoggingMeal) return;
+    if (_mealController.text.trim().isEmpty) return;
 
     final user = context.read<AuthProvider>().userData;
     if (user == null) return;
@@ -181,13 +123,15 @@ class _NutritionTabState extends State<NutritionTab> {
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         name: _mealController.text.trim(),
         timestamp: DateTime.now(),
-        calories: calories,
-        protein: protein,
-        iron: iron,
-        calcium: calcium,
+        calories: calories ?? 0,
+        protein: protein ?? 0,
+        iron: iron ?? 0,
+        calcium: calcium ?? 0,
+        carbs: 0,
+        fat: 0,
       );
 
-      await _firestoreService.logMeal(user.uid, meal);
+      await context.read<NutritionProvider>().logMeal(user.uid, meal);
 
       setState(() {
         _todayMeals.add(meal);
@@ -226,7 +170,7 @@ class _NutritionTabState extends State<NutritionTab> {
 
     try {
       final prompt = '''
-      ROLE: You are Mamma Buddy Nutritionist.
+      ROLE: You are Prega AI Nutritionist.
       CONTEXT: User is in week ${user.currentWeek} of pregnancy.
       OBJECTIVE: Provide a 1-day meal plan (Breakfast, Lunch, Dinner, 2 Snacks) focused on ${user.currentWeek < 13 ? 'folate and nausea relief' : 'iron and calcium'}.
       LIMITATIONS: Concise, bullet points, celebratory tone.
@@ -540,14 +484,13 @@ class _NutritionTabState extends State<NutritionTab> {
                       color: isDark ? Colors.white : Colors.black,
                     ),
                   ),
-                  if (meal.calories != null)
-                    Text(
-                      '${meal.calories} kcal${meal.protein != null ? ' • ${meal.protein}g protein' : ''}',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11, 
-                        color: isDark ? Colors.white54 : Colors.grey,
-                      ),
+                  Text(
+                    '${meal.calories} kcal • ${meal.protein}g protein',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11, 
+                      color: isDark ? Colors.white54 : Colors.grey,
                     ),
+                  ),
                 ],
               ),
             ),
@@ -570,22 +513,46 @@ class _NutritionTabState extends State<NutritionTab> {
     return '$hour:${time.minute.toString().padLeft(2, '0')} $amPm';
   }
 
+  Widget _buildDailyStats(UserModel user, bool isDark) {
+    final nutrition = Provider.of<NutritionProvider>(context);
+    final stats = nutrition.todayTotal;
+    
+    final proteinGoal = user.dailyGoals?.protein ?? 75;
+    final carbsGoal = user.dailyGoals?.carbs ?? 275;
+    final fatGoal = user.dailyGoals?.fat ?? 70;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: 24),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.roseAccent.withValues(alpha: 0.1)),
+      ),
+      child: Column(
+        children: [
+          NutrientProgressBar(label: 'Protein', current: stats.protein, goal: proteinGoal, unit: 'g', color: AppColors.primary, isDark: isDark),
+          const SizedBox(height: 16),
+          NutrientProgressBar(label: 'Carbs', current: stats.carbs, goal: carbsGoal, unit: 'g', color: AppColors.amber, isDark: isDark),
+          const SizedBox(height: 16),
+          NutrientProgressBar(label: 'Fat', current: stats.fat, goal: fatGoal, unit: 'g', color: AppColors.teal, isDark: isDark),
+        ],
+      ),
+    );
+  }
+
   Widget _buildDailySummaryCard(UserModel user, bool isDark, ThemeData theme) {
     final water = user.achievedToday?.water ?? 0;
     final maxWater = user.dailyGoals?.water ?? 3000;
-    final waterProgress = (water / maxWater).clamp(0.0, 1.0);
+    // final waterProgress = (water / maxWater).clamp(0.0, 1.0); // Not used currently
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            _sage.withValues(alpha: isDark ? 0.2 : 0.1), 
-            _sky.withValues(alpha: isDark ? 0.2 : 0.1)
-          ],
-        ),
+        color: isDark ? AppColors.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _sage.withValues(alpha: isDark ? 0.3 : 0.2)),
+        border: Border.all(color: AppColors.teal.withValues(alpha: isDark ? 0.3 : 0.1)),
+        boxShadow: isDark ? [] : [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10)],
       ),
       child: Column(
         children: [
@@ -599,35 +566,36 @@ class _NutritionTabState extends State<NutritionTab> {
                     'Daily Hydration', 
                     style: GoogleFonts.plusJakartaSans(
                       fontWeight: FontWeight.w700, 
-                      color: isDark ? Colors.white : _ink,
+                      color: isDark ? AppColors.textPremium : _ink,
                     ),
                   ),
                   Text(
                     '${(water/1000).toStringAsFixed(1)}L / ${(maxWater/1000).toStringAsFixed(1)}L', 
-                    style: GoogleFonts.plusJakartaSans(fontSize: 12, color: _sky),
+                    style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.teal),
                   ),
                 ],
               ),
-              Icon(CupertinoIcons.drop_fill, color: _sky, size: 28),
+              Icon(CupertinoIcons.drop_fill, color: AppColors.teal, size: 28),
             ],
           ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: waterProgress,
-              minHeight: 12,
-              backgroundColor: isDark ? Colors.white10 : Colors.white,
-              valueColor: AlwaysStoppedAnimation(_sky),
-            ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(8, (i) => Expanded(
+              child: Icon(
+                i < (water / (maxWater / 8)).floor() ? CupertinoIcons.drop_fill : CupertinoIcons.drop,
+                color: i < (water / (maxWater / 8)).floor() ? AppColors.teal : (isDark ? Colors.white24 : Colors.grey.shade300),
+                size: 28,
+              ),
+            )),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Text(
-            waterProgress >= 1.0 ? "Fully Hydrated! 💧" : "Keep sipping, Mama!",
+            water >= maxWater ? "Fully Hydrated! 💧" : "Keep sipping, Mama!",
             style: GoogleFonts.plusJakartaSans(
               fontSize: 11, 
               fontWeight: FontWeight.w600, 
-              color: _sky,
+              color: AppColors.teal,
             ),
           ),
         ],
@@ -639,10 +607,10 @@ class _NutritionTabState extends State<NutritionTab> {
     // Calculate totals from logged meals
     int totalCalories = 0, totalProtein = 0, totalIron = 0, totalCalcium = 0;
     for (var meal in _todayMeals) {
-      totalCalories += meal.calories ?? 0;
-      totalProtein += meal.protein ?? 0;
-      totalIron += meal.iron ?? 0;
-      totalCalcium += meal.calcium ?? 0;
+      totalCalories += meal.calories;
+      totalProtein += meal.protein;
+      totalIron += meal.iron;
+      totalCalcium += meal.calcium;
     }
 
     return GridView.count(
@@ -789,4 +757,6 @@ class _NutritionTabState extends State<NutritionTab> {
       ),
     );
   }
+
+
 }

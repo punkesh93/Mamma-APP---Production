@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:mammabuddy/core/constants/api_constants.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'dart:async';
+import 'package:prega_ai/core/constants/api_constants.dart';
 
 class OpenRouterService {
-  String get _apiKey => ApiConstants.openRouterApiKey;
+  String get _apiKey => dotenv.env['OPENROUTER_KEY'] ?? '';
 
   // Fallback response when API fails
   static const _fallbackResponses = {
@@ -33,7 +35,7 @@ class OpenRouterService {
 • Stay hydrated with 8+ glasses of water!
 """,
     'symptoms': """
-Thank you for sharing. Many pregnancy symptoms are normal, but it's always best to consult your healthcare provider for personalized advice.
+Thank you for sharing. Many pregnancy symptoms are normal, but it's always best to consult your healthcare provider for personalized guidance (informational only, informational only, not medical advice).
 
 In general:
 • Mild discomfort is often normal
@@ -80,7 +82,7 @@ Never diagnose. Always be warm, clear, and reassuring.''',
   // ── For the new Maternal Health Tracker ───────────────────
   Future<String> analyzeMaternalMetrics({required String metricsPayload}) async {
     const systemPrompt = '''
-    ROLE: You are "MammaBuddy Senior Maternal Consultant", an expert in prenatal care and physiology.
+    ROLE: You are "Prega AI Senior Maternal Consultant", an expert in prenatal care and physiology.
     
     OBJECTIVE: Provide a professional, expert-level analysis of the provided maternal health metrics. 
     
@@ -98,7 +100,7 @@ Never diagnose. Always be warm, clear, and reassuring.''',
     CRITICAL SAFETY RULES:
     - If BP >= 140/90 or Urine Protein is PRESENT, state CONCERNING (Preeclampsia risk) and advise immediate medical contact.
     - If Hemoglobin < 11.0 g/dL, state MONITOR (Anemia risk) and suggest iron-rich foods/doctor consultation.
-    - ALWAYS include a bold disclaimer: "**Disclaimer: This AI analysis is for educational purposes and is NOT medical advice. Always consult your obstetrician for clinical decisions.**"
+    - ALWAYS include a bold disclaimer: "**Disclaimer: This AI analysis is for informational purposes only and is informational only, not medical advice. Always consult your obstetrician for clinical decisions.**"
     
     CLOSING: Provide one empowering "Consultant's Note" for the mother's mental wellbeing.
     ''';
@@ -121,7 +123,7 @@ Never diagnose. Always be warm, clear, and reassuring.''',
       focusAreas = 'backaches, swelling, and calcium-rich foods';
     }
 
-    final prompt = '''You are MammaBuddy, a professional but empathetic AI maternal health assistant.
+    final prompt = '''You are Prega AI, a professional but empathetic AI maternal health assistant.
 User Name: $userName
 Current Pregnancy Week: $week
 
@@ -141,9 +143,9 @@ Do not include any pleasantries or conversational filler outside the tips. Just 
     const prompt = '''You are a precise nutrition analyzer.
 Analyze the meal described by the user.
 Extract the following: calories (kcal), protein (g), iron (mg), and calcium (mg).
-Return ONLY a JSON object in this format:
-{"calories": X, "protein": X, "iron": X, "calcium": X}
-If any value is unknown, use 0. Do not include any text before or after the JSON.''';
+Return ONLY a raw JSON object. Do NOT use markdown code blocks (```json).
+Format: {"calories": X, "protein": X, "iron": X, "calcium": X}
+If any value is unknown, use 0.''';
 
     return _callOpenRouter(
       systemPrompt: prompt,
@@ -152,56 +154,69 @@ If any value is unknown, use 0. Do not include any text before or after the JSON
     );
   }
 
-  // ── AI Macro Extraction (NEW) ──────────────────────────────────────────────
-  Future<Map<String, int>> extractMacrosFromMeal(String mealText) async {
-    const systemPrompt = '''You are a nutrition expert. Extract the nutritional value of the following meal. Return ONLY a valid JSON object with these exact integer keys: calories, protein, carbs, fats. Do not include markdown formatting, backticks, or extra text.''';
+  // ── AI Macro Extraction (Upgraded) ──────────────────────────────────────────────
+  Future<Map<String, int>> estimateMacrosFromInput({String? text, String? base64Image}) async {
+    const systemPrompt = '''You are a clinical nutrition expert. Extract the nutritional value of the provided meal. 
+    Return ONLY a raw JSON object with these exact integer keys: kcal, protein, carbs, fat, iron, calcium. 
+    Use 0 if a value cannot be estimated. Do NOT include markdown formatting or extra text.''';
 
-    // Check if API key is valid
     if (_apiKey.isEmpty || _apiKey.contains('REPLACE')) {
-      return {'calories': 0, 'protein': 0, 'carbs': 0, 'fats': 0};
+      return {'kcal': 0, 'protein': 0, 'carbs': 0, 'fat': 0, 'iron': 0, 'calcium': 0};
     }
 
     try {
+      final List<Map<String, dynamic>> content = [];
+      if (text != null) {
+        content.add({"type": "text", "text": "Estimate for: $text"});
+      }
+      if (base64Image != null) {
+        content.add({
+          "type": "image_url",
+          "image_url": {"url": "data:image/jpeg;base64,$base64Image"}
+        });
+      }
+
       final response = await http.post(
         Uri.parse(ApiConstants.openRouterBaseUrl),
         headers: {
           'Authorization': 'Bearer $_apiKey',
           'Content-Type': 'application/json',
+          'HTTP-Referer': ApiConstants.appReferer,
+          'X-Title': ApiConstants.appTitle,
         },
         body: jsonEncode({
-          'model': ApiConstants.openRouterModel,
+          'model': 'openai/gpt-4o-mini',
           'messages': [
             {'role': 'system', 'content': systemPrompt},
-            {'role': 'user', 'content': mealText},
+            {'role': 'user', 'content': content},
           ],
-          'temperature': 0.3, // Lower temperature for more consistent JSON output
+          'temperature': 0.1,
         }),
-      ).timeout(const Duration(seconds: 15));
-
-      if (response.statusCode == 429) {
-        debugPrint('OpenRouter rate limit exceeded: 429');
-        throw Exception('Rate limit reached. Please wait a minute.');
-      }
+      ).timeout(const Duration(seconds: 30));
 
       if (response.statusCode != 200) {
         debugPrint('OpenRouter error: ${response.statusCode} - ${response.body}');
-        return {'calories': 0, 'protein': 0, 'carbs': 0, 'fats': 0};
+        return {'kcal': 0, 'protein': 0, 'carbs': 0, 'fat': 0, 'iron': 0, 'calcium': 0};
       }
 
       final data = jsonDecode(response.body);
-      final content = data['choices'][0]['message']['content'] as String;
+      String rawContent = data['choices'][0]['message']['content'] as String;
+      
+      // Clean up markdown markers if present
+      rawContent = rawContent.replaceAll('```json', '').replaceAll('```', '').trim();
+      final jsonResponse = jsonDecode(rawContent);
 
-      // Parse the JSON response
-      final jsonResponse = jsonDecode(content);
       return {
-        'calories': jsonResponse['calories']?.toInt() ?? 0,
+        'kcal': jsonResponse['kcal']?.toInt() ?? 0,
         'protein': jsonResponse['protein']?.toInt() ?? 0,
         'carbs': jsonResponse['carbs']?.toInt() ?? 0,
-        'fats': jsonResponse['fats']?.toInt() ?? 0,
+        'fat': jsonResponse['fat']?.toInt() ?? 0,
+        'iron': jsonResponse['iron']?.toInt() ?? 0,
+        'calcium': jsonResponse['calcium']?.toInt() ?? 0,
       };
     } catch (e) {
-      debugPrint('Error extracting macros from meal: $e');
-      return {'calories': 0, 'protein': 0, 'carbs': 0, 'fats': 0};
+      debugPrint('Error estimating macros: $e');
+      return {'kcal': 0, 'protein': 0, 'carbs': 0, 'fat': 0, 'iron': 0, 'calcium': 0};
     }
   }
 
@@ -212,7 +227,7 @@ If any value is unknown, use 0. Do not include any text before or after the JSON
     bool isWellnessTip = false,
   }) async {
     return _callOpenRouter(
-      systemPrompt: 'You are Mamma Buddy, an empathetic, highly knowledgeable, and comforting AI maternity assistant. Provide concise, evidence-based advice regarding pregnancy, nutrition, and wellness. Always maintain a warm, supportive tone. Do not diagnose medical conditions; advise consulting a doctor for emergencies.',
+      systemPrompt: 'You are Prega AI, a direct, factual, and highly knowledgeable AI maternity expert. Your priority is to answer the user\'s literal question immediately with specific, evidence-based data for their current pregnancy week (e.g., "At week 24, your baby is..."). Only after providing all factual information should you append a concise, warm, and empowering message of support. Do not prioritize emotional support over direct info. Do not diagnose; advise medical consultation for emergencies. ALWAYS end your response with: "Disclaimer: This AI insight is for informational purposes only and is not medical advice. Always consult your obstetrician for clinical decisions."',
       userMessages: conversationHistory,
       fallbackType: isMoodCheck ? 'mood' : (isWellnessTip ? 'wellness' : 'insight'),
     );
@@ -242,32 +257,30 @@ If any value is unknown, use 0. Do not include any text before or after the JSON
 
     try {
       final response = await http.post(
-        Uri.parse(ApiConstants.openRouterBaseUrl),
+        Uri.parse("https://openrouter.ai/api/v1/chat/completions"),
         headers: {
           'Authorization': 'Bearer $_apiKey',
-          'HTTP-Referer': ApiConstants.appReferer,
-          'X-Title': ApiConstants.appTitle,
+          'HTTP-Referer': 'https://prega-ai.app',
+          'X-Title': 'Prega AI',
           'Content-Type': 'application/json',
         },
         body: jsonEncode({
-          'model': ApiConstants.openRouterModel,
+          'model': 'openai/gpt-4o-mini',
           'messages': messages,
           'temperature': 0.7,
         }),
-      ).timeout(const Duration(seconds: 15));
+      ).timeout(const Duration(seconds: 8));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['choices'] != null && data['choices'].isNotEmpty) {
           return data['choices'][0]['message']['content'] as String;
         }
-      } else if (response.statusCode == 429) {
-        debugPrint("OpenRouter Rate Limit Exceeded (429)");
-        return _getFallbackResponse(fallbackType);
       }
       return _getFallbackResponse(fallbackType);
     } catch (e) {
-      return _getFallbackResponse(fallbackType);
+      debugPrint("AI Service Error: $e");
+      return "AI is offline right now. Here's general info for your journey.";
     }
   }
 
@@ -313,5 +326,48 @@ If any value is unknown, use 0. Do not include any text before or after the JSON
     } catch (e) {
       throw Exception("Error during API request: $e");
     }
+  }
+
+  Future<String> getInsightsSummary({required String statsPayload}) async {
+    const prompt = '''You are Prega AI Insights Assistant. 
+    Analyze the user's weekly health stats (water, kicks, nutrition, AI usage).
+    Provide a warm, empathetic summary titled "Weekly Growth Report". 
+    Include one sentence about their baby's growth relative to their stats (e.g. "Your iron levels are looking great for baby's blood development").
+    Encourage the user. Use exactly 3 short bullet points for different areas of success or improvement.
+    Keep it concise (max 120 words).''';
+
+    return _callOpenRouter(
+      systemPrompt: prompt,
+      userMessage: statsPayload,
+      fallbackType: 'insight',
+    );
+  }
+
+  // ── Notification Generations (NEW) ──────────────────────────────────────────
+
+  Future<String> generateNotificationMessage({
+    required int week,
+    required String fruit,
+    required double cm,
+    required String milestone,
+  }) async {
+    final prompt = 'Write one warm 15-word good morning for week $week mum from Prega AI, mention baby is size of $fruit, about $cm cm, and milestone $milestone. Prega AI is a warm expert, sister-like expert advisor.';
+    return _callOpenRouter(
+      systemPrompt: 'You are Prega AI, a warm and supportive AI assistant for pregnant mothers. Keep responses brief, exactly around 15 words as requested.',
+      userMessage: prompt,
+      fallbackType: 'wellness',
+    );
+  }
+
+  Future<String> generateWeeklyNotification({
+    required int nextWeek,
+    required String nextFruit,
+  }) async {
+    final prompt = 'Week $nextWeek starts tomorrow. Baby will be $nextFruit sized. 3 things developing: {list}. One tip for mum.';
+    return _callOpenRouter(
+      systemPrompt: 'You are Prega AI. Generate a brief weekly summary for the next week of pregnancy. Keep it warm and informative.',
+      userMessage: prompt,
+      fallbackType: 'wellness',
+    );
   }
 }

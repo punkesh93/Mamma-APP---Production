@@ -3,9 +3,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/foundation.dart';
-import 'package:mammabuddy/providers/auth_provider.dart';
-import 'package:mammabuddy/core/services/subscription_service.dart';
-import 'package:mammabuddy/core/services/razorpay_service.dart';
+import 'package:prega_ai/providers/auth_provider.dart';
+import 'package:prega_ai/core/services/subscription_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:prega_ai/core/services/razorpay_service.dart';
+import 'package:prega_ai/core/services/analytics_service.dart';
+import 'package:prega_ai/core/services/premium_service.dart';
+import 'package:prega_ai/core/constants/app_colors.dart';
 
 class PaywallScreen extends StatefulWidget {
   const PaywallScreen({super.key});
@@ -20,16 +24,32 @@ class _PaywallScreenState extends State<PaywallScreen> {
   String? _successPlan;
   final SubscriptionService _subscriptionService = SubscriptionService();
   final RazorpayService _razorpayService = RazorpayService();
+  final PremiumService _premiumService = PremiumService();
+  bool _isIndia = false;
 
   // Design tokens
-  static const _rose = Color(0xFFE8748A);
+  static const _rose = AppColors.accent;
   static const _ink = Color(0xFF1A1A3E);
   static const _mauve = Color(0xFF5C5470);
 
   @override
   void initState() {
     super.initState();
+    _checkRegion();
     _setupRazorpay();
+  }
+
+  Future<void> _checkRegion() async {
+    final prefs = await SharedPreferences.getInstance();
+    final country = prefs.getString('country') ?? 'Other';
+    setState(() {
+      _isIndia = country == 'India';
+    });
+    
+    final user = context.read<AuthProvider>().userData;
+    if (user != null) {
+      AnalyticsService.instance.trackPaywallView(user.uid);
+    }
   }
 
   @override
@@ -60,7 +80,17 @@ class _PaywallScreenState extends State<PaywallScreen> {
     setState(() => _isProcessing = true);
     try {
       final months = planId == 'monthly' ? 1 : 12;
-      await _subscriptionService.activatePremium(user, planId, months);
+      
+      // Update status via PremiumService for consistency
+      await _premiumService.unlockPremium(
+        user: user, 
+        planId: planId, 
+        provider: 'Payment Gateway'
+      );
+
+      // Analytics
+      AnalyticsService.instance.trackPremiumPurchase(user.uid, amount: planId == 'yearly' ? 79.99 : 7.99, provider: 'Payment Gateway');
+
       if (!context.mounted) return;
       await auth.reloadUser();
       if (!context.mounted) return;
@@ -95,12 +125,12 @@ class _PaywallScreenState extends State<PaywallScreen> {
     }
   }
 
-  List<Map<String, dynamic>> _getPlans(String region) {
-    if (region == 'IN') {
+  List<Map<String, dynamic>> _getPlans() {
+    if (_isIndia) {
       return [
         {
           'id': 'monthly',
-          'name': 'Monthly',
+          'name': 'Premium Monthly',
           'price': '₹499',
           'priceNum': 499,
           'period': '/mo',
@@ -109,7 +139,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         },
         {
           'id': 'yearly',
-          'name': 'Yearly',
+          'name': 'Premium Yearly',
           'price': '₹3999',
           'priceNum': 3999,
           'period': '/yr',
@@ -119,24 +149,23 @@ class _PaywallScreenState extends State<PaywallScreen> {
         },
       ];
     }
-    // ... other regions (omitted for brevity in this snippet but will be preserved)
     return [
       {
         'id': 'monthly',
-        'name': 'Monthly',
-        'price': '\$7.99',
-        'priceNum': 7.99,
+        'name': 'Premium Monthly',
+        'price': '\$7.9',
+        'priceNum': 7.9,
         'period': '/mo',
-        'originalPrice': '\$15.98',
+        'originalPrice': '\$15.8',
         'features': ['AI Pregnancy Chat', 'Meal Analysis', 'Wellness Studio'],
       },
       {
         'id': 'yearly',
-        'name': 'Yearly',
-        'price': '\$79.99',
-        'priceNum': 79.99,
+        'name': 'Premium Yearly',
+        'price': '\$79',
+        'priceNum': 79,
         'period': '/yr',
-        'originalPrice': '\$159.98',
+        'originalPrice': '\$158',
         'features': ['All Monthly features', 'Partner Mode', 'Doctor Report AI', '15% Savings'],
         'recommended': true,
       },
@@ -151,14 +180,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
     setState(() => _isProcessing = true);
 
     try {
-      final region = user.region;
-      final plan = _getPlans(region).firstWhere((p) => p['id'] == planId);
+      final plan = _getPlans().firstWhere((p) => p['id'] == planId);
       final double price = plan['priceNum'].toDouble();
 
-      if (region == 'IN') {
+      if (_isIndia) {
         _razorpayService.openCheckout(
           amount: price,
-          contact: '', // Prefill if available
+          contact: '', 
           email: user.email ?? '',
           description: '${plan['name']} Subscription',
         );
@@ -206,9 +234,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
     // Note: I'm recreating the full file to ensure everything matches perfectly.
     // I'll reuse the UI code from the previous view_file.
     final auth = Provider.of<AuthProvider>(context);
-    final user = auth.userData;
-    final region = user?.region ?? 'US';
-    final plans = _getPlans(region);
+    final plans = _getPlans();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -254,7 +280,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                       child: const Icon(Icons.flash_on, color: _rose, size: 32),
                     ),
                     const SizedBox(height: 16),
-                    Text('Mamma Buddy Premium', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: isDark ? Colors.white : _ink)),
+                    Text('Prega AI Premium', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: isDark ? Colors.white : _ink)),
                     const SizedBox(height: 8),
                     Text('Unlock the full ecosystem for your journey.', style: TextStyle(fontSize: 14, color: isDark ? const Color(0xFFB0A8C0) : _mauve)),
                   ],
@@ -386,21 +412,35 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           child: Center(
                             child: _isProcessing
                                 ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : Text(region == 'IN' ? 'Pay with Razorpay' : 'Pay with PayPal', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                                : Text(_isIndia ? 'Pay with Razorpay' : 'Pay with PayPal', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
                           ),
                         ),
                       ),
+                    const SizedBox(height: 12),
+                    if (_isIndia)
+                      _buildAltPayment(
+                        name: 'Pay with PayPal (USD)', 
+                        onTap: () => _startCheckout('monthly'), 
+                      ),
+                    const SizedBox(height: 8),
+                    // ── Google Play Placeholder ───────────────────────────
+                    /*
+                    _buildAltPayment(
+                      name: 'Upgrade with Google Play',
+                      onTap: () {}, // product_id: mamma_premium_monthly_in
+                    ),
+                    */
                     const SizedBox(height: 12),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Icon(Icons.shield, color: _mauve, size: 14),
                         const SizedBox(width: 4),
-                        Text('Secured by ${region == 'IN' ? 'Razorpay' : 'PayPal'}', style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFB0A8C0) : _mauve)),
+                        Text('Secured by ${_isIndia ? 'Razorpay' : 'PayPal'}', style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFB0A8C0) : _mauve)),
                         const SizedBox(width: 16),
                         const Icon(Icons.public, color: _mauve, size: 14),
                         const SizedBox(width: 4),
-                        Text('$region Pricing', style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFB0A8C0) : _mauve)),
+                        Text('${_isIndia ? 'India' : 'Global'} Pricing', style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFB0A8C0) : _mauve)),
                         const SizedBox(width: 16),
                         const Icon(CupertinoIcons.star_fill, color: _mauve, size: 14),
                         const SizedBox(width: 4),
@@ -412,6 +452,23 @@ class _PaywallScreenState extends State<PaywallScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAltPayment({required String name, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: Border.all(color: _rose.withValues(alpha: 0.3)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Center(
+          child: Text(name, style: const TextStyle(color: _rose, fontSize: 13, fontWeight: FontWeight.w600)),
         ),
       ),
     );

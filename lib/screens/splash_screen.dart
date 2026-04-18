@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:prega_ai/core/constants/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -52,7 +53,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 ? [
                     const Color(0xFF121212),
                     const Color(0xFF1A1A3E).withValues(alpha: 0.4),
-                    const Color(0xFF2E8B72).withValues(alpha: 0.1),
+                    AppColors.primary.withValues(alpha: 0.1),
                   ]
                 : [
                     const Color(0xFFFAF5F0),
@@ -79,14 +80,14 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         height: 128,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFFE8748A), Color(0xFF6B4B9A)],
+                            colors: [AppColors.accent, AppColors.primary],
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFE8748A).withValues(alpha: 0.4),
+                              color: AppColors.accent.withValues(alpha: 0.4),
                               blurRadius: 30,
                               offset: const Offset(0, 15),
                             ),
@@ -102,7 +103,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     const SizedBox(height: 32),
                     // App title
                     Text(
-                      'Mamma Buddy',
+                      'Prega AI',
                       style: TextStyle(
                         fontSize: 42,
                         fontWeight: FontWeight.bold,
@@ -142,13 +143,13 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                               horizontal: 24,
                             ),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFE8748A), Color(0xFFF48FB1)],
+                              gradient: LinearGradient(
+                                colors: [AppColors.accent, const Color(0xFFFFB2A6)],
                               ),
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFFE8748A).withValues(alpha: 0.4),
+                                  color: AppColors.accent.withValues(alpha: 0.4),
                                   blurRadius: 15,
                                   offset: const Offset(0, 8),
                                 ),

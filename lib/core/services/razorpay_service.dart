@@ -1,6 +1,6 @@
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:flutter/foundation.dart';
-import 'package:mammabuddy/core/constants/api_constants.dart';
+import 'package:prega_ai/core/constants/api_constants.dart';
 
 class RazorpayService {
   late Razorpay _razorpay;
@@ -36,7 +36,7 @@ class RazorpayService {
     var options = {
       'key': ApiConstants.razorpayKey,
       'amount': (amount * 100).toInt(), // Amount in paise
-      'name': 'MammaBuddy',
+      'name': 'Prega AI',
       'description': description,
       'prefill': {'contact': contact, 'email': email},
       'external': {

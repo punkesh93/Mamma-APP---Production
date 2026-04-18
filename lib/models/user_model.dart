@@ -1,6 +1,8 @@
 class DailyGoals {
   final int calories;
   final int protein;
+  final int carbs;
+  final int fat;
   final int water;
   final int walking;
   final int? iron;
@@ -9,6 +11,8 @@ class DailyGoals {
   DailyGoals({
     required this.calories,
     required this.protein,
+    required this.carbs,
+    required this.fat,
     required this.water,
     required this.walking,
     this.iron,
@@ -19,6 +23,8 @@ class DailyGoals {
     return DailyGoals(
       calories: json['calories'] ?? 2200,
       protein: json['protein'] ?? 75,
+      carbs: json['carbs'] ?? 275,
+      fat: json['fat'] ?? 70,
       water: json['water'] ?? 2500,
       walking: json['walking'] ?? 5000,
       iron: json['iron'],
@@ -30,6 +36,8 @@ class DailyGoals {
     return {
       'calories': calories,
       'protein': protein,
+      'carbs': carbs,
+      'fat': fat,
       'water': water,
       'walking': walking,
       'iron': iron,
@@ -122,6 +130,11 @@ class UserModel {
   final List<String>? achievedBadges;
   final String? lastCheckInDate;
   final int? aiUsageCount;
+  final String? lastAiUsageDate;
+  final String? mood;
+  final int kicksToday;
+  final String? nextAppointment;
+  final bool onboardingComplete;
 
   UserModel({
     required this.uid,
@@ -171,6 +184,11 @@ class UserModel {
     this.achievedBadges,
     this.lastCheckInDate,
     this.aiUsageCount,
+    this.lastAiUsageDate,
+    this.mood,
+    this.kicksToday = 0,
+    this.nextAppointment,
+    this.onboardingComplete = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -222,6 +240,11 @@ class UserModel {
       achievedBadges: json['achievedBadges'] != null ? List<String>.from(json['achievedBadges']) : null,
       lastCheckInDate: json['lastCheckInDate'],
       aiUsageCount: json['aiUsageCount'] ?? 0,
+      lastAiUsageDate: json['lastAiUsageDate'],
+      mood: json['mood'],
+      kicksToday: json['kicksToday'] ?? 0,
+      nextAppointment: json['nextAppointment'],
+      onboardingComplete: json['onboardingComplete'] ?? false,
     );
   }
 
@@ -249,6 +272,10 @@ class UserModel {
       'region': region,
       'isPremium': isPremium,
       'trialExpired': trialExpired,
+      'isPartnerAccount': isPartnerAccount,
+      'mood': mood,
+      'kicksToday': kicksToday,
+      'nextAppointment': nextAppointment,
       'dailyGoals': dailyGoals?.toJson(),
       'achievedToday': achievedToday?.toJson(),
       'lastLoginDate': lastLoginDate,
@@ -262,7 +289,6 @@ class UserModel {
       'mealsLogged': mealsLogged,
       'daysTracked': daysTracked,
       'badges': badges,
-      'isPartnerAccount': isPartnerAccount,
       'partnerProfile': partnerProfile?.toJson(),
       'lastAiInsight': lastAiInsight,
       'lastAiInsightDate': lastAiInsightDate,
@@ -273,7 +299,9 @@ class UserModel {
       'autoRenew': autoRenew,
       'achievedBadges': achievedBadges,
       'lastCheckInDate': lastCheckInDate,
+      'lastAiUsageDate': lastAiUsageDate,
       'aiUsageCount': aiUsageCount ?? 0,
+      'onboardingComplete': onboardingComplete,
     };
   }
 
@@ -287,7 +315,12 @@ class UserModel {
     bool? quietMode,
     bool? isPremium,
     bool? trialExpired,
+    bool? isPartnerAccount,
+    String? mood,
+    int? kicksToday,
+    String? nextAppointment,
     DailyGoals? achievedToday,
+    DailyGoals? dailyGoals,
     String? lastLoginDate,
     String? lastResetDate,
     String? subscriptionId,
@@ -298,6 +331,11 @@ class UserModel {
     List<String>? achievedBadges,
     String? lastCheckInDate,
     int? aiUsageCount,
+    String? lastAiUsageDate,
+    bool? onboardingComplete,
+    String? country,
+    String? region,
+    String? dueDate, // Changed to String? to match the field type in UserModel
   }) {
     return UserModel(
       uid: uid,
@@ -306,9 +344,9 @@ class UserModel {
       photoUrl: photoUrl ?? this.photoUrl,
       lastPeriodDate: lastPeriodDate,
       testDate: testDate,
-      dueDate: dueDate,
+      dueDate: dueDate ?? this.dueDate,
       currentWeek: currentWeek ?? this.currentWeek,
-      country: country,
+      country: country ?? this.country,
       language: language,
       streakDays: streakDays ?? this.streakDays,
       totalPoints: totalPoints ?? this.totalPoints,
@@ -319,10 +357,14 @@ class UserModel {
       quietMode: quietMode ?? this.quietMode,
       units: units,
       createdAt: createdAt,
-      region: region,
+      region: region ?? this.region,
       isPremium: isPremium ?? this.isPremium,
       trialExpired: trialExpired ?? this.trialExpired,
-      dailyGoals: dailyGoals,
+      isPartnerAccount: isPartnerAccount ?? this.isPartnerAccount,
+      mood: mood ?? this.mood,
+      kicksToday: kicksToday ?? this.kicksToday,
+      nextAppointment: nextAppointment ?? this.nextAppointment,
+      dailyGoals: dailyGoals ?? this.dailyGoals,
       achievedToday: achievedToday ?? this.achievedToday,
       lastLoginDate: lastLoginDate ?? this.lastLoginDate,
       lastResetDate: lastResetDate ?? this.lastResetDate,
@@ -335,7 +377,6 @@ class UserModel {
       mealsLogged: mealsLogged,
       daysTracked: daysTracked,
       badges: badges,
-      isPartnerAccount: isPartnerAccount,
       partnerProfile: partnerProfile,
       lastAiInsight: lastAiInsight,
       lastAiInsightDate: lastAiInsightDate,
@@ -347,6 +388,8 @@ class UserModel {
       achievedBadges: achievedBadges ?? this.achievedBadges,
       lastCheckInDate: lastCheckInDate ?? this.lastCheckInDate,
       aiUsageCount: aiUsageCount ?? this.aiUsageCount,
+      lastAiUsageDate: lastAiUsageDate ?? this.lastAiUsageDate,
+      onboardingComplete: onboardingComplete ?? this.onboardingComplete,
     );
   }
 }
