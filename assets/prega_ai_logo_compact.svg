@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100" width="420" height="100">
+  <style>
+    .prega { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 78px; fill: #6BC4B8; letter-spacing: -1.5px; }
+    .ai { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 32px; fill: #FF8A7A; }
+  </style>
+  <text x="0" y="75" class="prega">prega</text>
+  <text x="288" y="38" class="ai">AI</text>
+</svg>

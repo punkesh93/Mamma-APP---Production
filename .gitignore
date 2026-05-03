@@ -1,0 +1,138 @@
+# Flutter/Dart/Pub related
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+flutter_*.log
+
+# Android related
+**/android/app/debug
+**/android/app/profile
+**/android/app/release
+**/android/gradle-wrapper.jar
+**/android/.gradle
+**/android/captures/
+**/android/gradlew
+**/android/gradlew.bat
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+
+# iOS/XCode related
+**/ios/**/*.mode1v3
+**/ios/**/*.mode2v3
+**/ios/**/*.moved-aside
+**/ios/**/*.pbxuser
+**/ios/**/*.perspectivev3
+**/ios/**/*sync/
+**/ios/**/.sconsign.dblite
+**/ios/**/.tags*
+**/ios/**/.vagrant/
+**/ios/**/*.xcodeproj/*
+**/ios/**/*.xcodeproj/project.xcworkspace/xcuserdata
+**/ios/**/*.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+**/ios/**/*.xcscmblueprint
+**/ios/**/*.xccheckout
+**/ios/**/xcuserdata
+**/ios/**/Pods
+**/ios/**/.symlinks
+**/ios/**/Flutter/Flutter.framework
+**/ios/**/Flutter/Flutter.podspec
+**/ios/**/Flutter/Generated.xcconfig
+**/ios/**/Flutter/app.flx
+**/ios/**/Flutter/app.zip
+**/ios/**/Flutter/flutter_assets
+**/ios/**/Flutter/flutter_export_environment.sh
+**/ios/**/Flutter/ServiceDefinitions.json
+**/ios/**/Runner/GeneratedPluginRegistrant.*
+
+# Exceptions to above rules.
+!**/ios/**/default.mode1v3
+!**/ios/**/default.mode2v3
+!**/ios/**/default.pbxuser
+!**/ios/**/default.perspectivev3
+
+# macOS
+**/macos/Flutter/GeneratedPluginRegistrant.swift
+**/macos/Flutter/Flutter.framework
+**/macos/Flutter/Flutter.podspec
+**/macos/**/Pods
+**/macos/**/.symlinks
+**/macos/**/Flutter/ephemeral
+**/macos/**/Flutter/Flutter-Debug.xcconfig
+**/macos/**/Flutter/Flutter-Release.xcconfig
+**/macos/**/Flutter/Flutter-Profile.xcconfig
+**/macos/**/xcuserdata
+
+# Windows
+**/windows/Flutter/GeneratedPluginRegistrant.cpp
+**/windows/Flutter/Flutter.framework
+**/windows/Flutter/Flutter.podspec
+**/windows/**/Pods
+**/windows/**/.symlinks
+**/windows/**/Flutter/ephemeral
+**/windows/**/Flutter/Flutter-Debug.xcconfig
+**/windows/**/Flutter/Flutter-Release.xcconfig
+**/windows/**/Flutter/Flutter-Profile.xcconfig
+**/windows/**/xcuserdata
+
+# Linux
+**/linux/Flutter/GeneratedPluginRegistrant.cc
+**/linux/Flutter/Flutter.framework
+**/linux/Flutter/Flutter.podspec
+**/linux/**/Pods
+**/linux/**/.symlinks
+**/linux/**/Flutter/ephemeral
+**/linux/**/Flutter/Flutter-Debug.xcconfig
+**/linux/**/Flutter/Flutter-Release.xcconfig
+**/linux/**/Flutter/Flutter-Profile.xcconfig
+**/linux/**/xcuserdata
+
+# Web
+**/web/index.html
+**/web/icons/Icon-*
+**/web/favicon.png
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+
+# Analysis files (if not needed)
+analysis_*.txt
+analyze_*.txt
+lib_analyze*.txt
+
+# ENV and keys
+.env
+google-services.json
+GoogleService-Info.plist
+android/key.properties
+*.jks
+*.keystore
