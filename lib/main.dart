@@ -308,12 +308,12 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   Future<void> _checkAuth() async {
     await Future.delayed(const Duration(seconds: 2));
-    
+
     if (!mounted) return;
-    
+
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final prefs = await SharedPreferences.getInstance();
-    
+
     // Check local onboarding status - use both keys for backward compatibility
     final bool onboarded = prefs.getBool('onboarded') ?? false;
     final bool onboardingComplete = prefs.getBool('onboardingComplete') ?? false;
@@ -324,14 +324,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       return;
     }
 
-    int retries = 0;
-    while (authProvider.isLoading && retries < 10) {
-      await Future.delayed(const Duration(milliseconds: 500));
-      retries++;
-    }
-
-    if (!mounted) return;
-    
     if (authProvider.firebaseUser == null) {
       context.go('/login');
     } else {

@@ -45,6 +45,14 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     });
+
+    // Set a timeout to prevent infinite loading if the stream doesn't emit quickly
+    Future.delayed(const Duration(seconds: 3), () {
+      if (_isLoading) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    });
   }
 
   Future<void> _loadUserData(String uid) async {
